@@ -23,6 +23,8 @@ Rebuild your library API on MongoDB with Mongoose, then use Mongoose features (v
 - Part 7 (MongoDB, Mongoose & mongo-express): https://www.youtube.com/watch?v=hhsKANNQBDg
 - (For comparison) Part 4 (PostgreSQL + Express): https://www.youtube.com/watch?v=frTlOUg3-Ik
 
+- Github From the lesson: https://github.com/mvdgragt/BEDCourse/tree/week9/mongodb-express-docker
+
 ## Project Outline
 
 ```
