@@ -2,7 +2,7 @@
 
 **Video:** [Auth0 + Express tutorial](https://www.youtube.com/watch?v=G4wGxFOBovg)
 
-**Starter repo:** [github.com/mvdgragt/auth0withExpress](https://github.com/mvdgragt/auth0withExpress)
+**Starter repo:** [github.com/mvdgragt/BEDCourse/tree/week14/auth0](https://github.com/mvdgragt/BEDCourse/tree/week14/auth0)
 
 Last week you logged users in with **Firebase**. This week you do the same with **Auth0**, but in a different way. With Firebase, the **frontend** handled the login and sent a token to the backend. With Auth0 in this project, the **backend** handles the whole login, using the `express-openid-connect` package.
 
