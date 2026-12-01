@@ -4,7 +4,7 @@
 
 **Starter repo:** [github.com/mvdgragt/BEDCourse/tree/week14/auth0](https://github.com/mvdgragt/BEDCourse/tree/week14/auth0)
 
-Last week you logged users in with **Firebase**. This week you do the same with **Auth0**, but in a different way. With Firebase, the **frontend** handled the login and sent a token to the backend. With Auth0 in this project, the **backend** handles the whole login, using the `express-openid-connect` package.
+In the previous lesson you logged users in with **Firebase**. This week you do the same with **Auth0**, but in a different way. With Firebase, the **frontend** handled the login and sent a token to the backend. With Auth0 in this project, the **backend** handles the whole login, using the `express-openid-connect` package.
 
 Think of a festival. With Firebase, you carry your ticket (the token) and show it at every gate. With Auth0, you show your ticket once at the entrance. Then you get a **wristband** (a session cookie). After that, the staff only look at your wristband.
 
