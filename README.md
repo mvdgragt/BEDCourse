@@ -34,8 +34,7 @@ After this assignment you can:
 ## Before you start
 
 1. Finish the Firebase homework first. This assignment uses the same ideas.
-2. **Fork** the starter repo and clone your fork.
-3. **Create a new branch called `week14/auth0`** and do all your homework on that branch:
+2. **Create a new branch called `week14/auth0`** and do all your homework on that branch:
 
    ```bash
    git checkout -b week14/auth0
@@ -45,12 +44,6 @@ After this assignment you can:
 
 4. Add your own Auth0 settings to the backend `.env`, like in the video.
 5. Start the backend and the client. Check that **Login** works and that the profile page shows your name and picture.
-
-### How to work
-
-- **Small steps.** Change one thing, check it in the browser, then take the next step.
-- **Commit every step**, with clear messages like `show email on profile` or `add secure-data route`.
-- **Answer every question** marked **Question:** in `ANSWERS.md`, in full sentences.
 
 ### What you must do
 
@@ -73,7 +66,6 @@ The `Profile` component already gets the user's name and picture with `axios`, a
 
 > **Hint:** In the backend, the user comes from `req.oidc.user`. Auth0 sends standard OpenID Connect fields, like `given_name`, `family_name`, `name`, `email` and `picture`.
 
-**Question:** Which fields did you find in the `/profile` response? Which ones did you not expect?
 
 ### Exercise 2: Add a new protected route
 
@@ -106,8 +98,6 @@ The backend has a `/secure-data` route that is commented out. Turn it back on, p
 > **Hint:** `req.oidc.user` in `/secure-data` works just like in `/profile`. You don't need any extra setup.
 
 > **Good to know:** When you are logged out, `requiresAuth()` doesn't answer with a 401. It **redirects** you to the Auth0 login page (status 302). That works for a page in the browser. But for an `axios` call it gives an error, because `axios` can't open a login page. So use a `try/catch` around your `axios` call.
-
-**Question:** Why do you need `withCredentials: true`? What happens if you remove it?
 
 ---
 
@@ -390,23 +380,5 @@ Right now the frontend always shows both the **Login** and **Logout** links, eve
 ### Background
 
 - [MDN: CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS): why the browser needs extra settings to send cookies to another port.
-
----
-
-## What to hand in
-
-Push your fork with:
-
-**Compulsory**
-
-- [ ] **Exercise 1 or 2** working in your fork
-- [ ] `ANSWERS.md` with the **Question:** from your exercise, and one more answer: _What was different about Auth0 compared to Firebase? Did you find it easier or harder?_
-
-**Optional**
-
-- [ ] Exercises 3 and 4: the test files, plus a screenshot or terminal output that shows the tests pass
-- [ ] Exercise 5: the `/me` route and the login-state UI, with its **Question:** answered
-
-Put the link to your repo (or a zip) in the attached Word document.
 
 You don't have to finish everything. One Easy exercise is the minimum. The rest is for those who want to learn more. If you get stuck, write down what you tried and where it broke. An honest "I got stuck here" is worth more than a copied solution.
