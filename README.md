@@ -40,8 +40,6 @@ After this assignment you can:
    git checkout -b week14/auth0
    ```
 
-   Push this branch to your fork and hand in the link to the branch.
-
 4. Add your own Auth0 settings to the backend `.env`, like in the video.
 5. Start the backend and the client. Check that **Login** works and that the profile page shows your name and picture.
 
