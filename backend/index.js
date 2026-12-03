@@ -11,13 +11,13 @@ app.use(authMiddleware);
 app.use(express.json());
 app.use(
   cors({
-    origin: "http://localhost:5173",
-    credentials: true,
-  }),
+    origin: "http://localhost:3100",
+    credentials: true
+  })
 );
 
 app.get("/", (req, res) => {
-  return res.oidc.login({ returnTo: "http://localhost:5173/profile" });
+  return res.oidc.login({ returnTo: "http://localhost:3100/profile" });
 });
 
 app.get("/profile", requiresAuth(), (req, res) => {
@@ -26,6 +26,18 @@ app.get("/profile", requiresAuth(), (req, res) => {
   } catch (error) {
     console.log(error);
   }
+});
+
+app.get("/me", (req, res) => {
+  res.json(req.oidc.isAuthenticated() ? req.oidc.user : null);
+});
+
+// Protected route
+app.get("/secure-data", requiresAuth(), (req, res) => {
+  res.json({
+    message: "This is protected data",
+    user: req.oidc.user
+  });
 });
 
 // Protected route
