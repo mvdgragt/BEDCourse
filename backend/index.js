@@ -16,8 +16,19 @@ app.use(
   }),
 );
 
+// Log in, then go straight back to the React app's profile page
+app.get("/login", (req, res) => {
+  res.oidc.login({ returnTo: "http://localhost:5173/profile" });
+});
+
+// The backend has no pages of its own: send visitors to the React app
 app.get("/", (req, res) => {
-  return res.oidc.login({ returnTo: "http://localhost:5173/profile" });
+  res.redirect("http://localhost:5173");
+});
+
+// Tells the client whether the user is logged in (no redirect, unlike requiresAuth)
+app.get("/auth/status", (req, res) => {
+  res.json({ isAuthenticated: req.oidc.isAuthenticated() });
 });
 
 app.get("/profile", requiresAuth(), (req, res) => {

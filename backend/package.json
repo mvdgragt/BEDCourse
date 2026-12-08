@@ -16,7 +16,8 @@
     "dotenv": "^16.6.1",
     "express": "^4.22.1",
     "express-openid-connect": "^2.20.2",
-    "firebase-admin": "^13.0.2"
+    "firebase-admin": "^13.0.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
