@@ -8,19 +8,12 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  display: flex;
-  text-align: center;
-  justify-content: center;
 }
 
 a {
   font-weight: 500;
   color: #646cff;
   text-decoration: inherit;
-  display: block;
 }
 
 a:hover {
@@ -29,9 +22,14 @@ a:hover {
 
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-height: 100vh;
+}
+
+.content {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
 }
 
 h1 {

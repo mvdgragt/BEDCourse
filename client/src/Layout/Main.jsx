@@ -5,8 +5,9 @@ const Main = () => {
   return (
     <div>
       <Header />
-      <hr />
-      <Outlet />
+      <main className="content">
+        <Outlet />
+      </main>
     </div>
   );
 };
