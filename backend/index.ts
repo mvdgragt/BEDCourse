@@ -25,9 +25,9 @@ app.get("/login", (_req, res) => {
 });
 
 // The backend has no pages of its own: send visitors to the React app
-app.get("/", (_req, res) => {
-  res.redirect("http://localhost:5173");
-});
+// app.get("/", (_req, res) => {
+//   res.redirect("http://localhost:5173");
+// });
 
 // Library API: /api/genres, /api/books, /api/books/:id
 app.use("/api", libraryRoutes);
