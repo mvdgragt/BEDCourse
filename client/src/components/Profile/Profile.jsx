@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
 import axios from "axios";
+import { useEffect, useState } from "react";
 
 const Profile = () => {
   const [user, setUser] = useState(null);
@@ -12,7 +12,7 @@ const Profile = () => {
           withCredentials: true,
         });
         setUser(response.data);
-      } catch (error) {
+      } catch {
         setUser(null);
       } finally {
         setLoading(false);

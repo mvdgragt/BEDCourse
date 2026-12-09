@@ -1,0 +1,36 @@
+.books-table {
+  margin: 1.5rem auto;
+  border-collapse: collapse;
+}
+
+.books-table th,
+.books-table td {
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+}
+
+.books-error {
+  color: #c62828;
+}
+
+.books-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  align-items: center;
+}
+
+.books-form h3 {
+  width: 100%;
+  margin-bottom: 0.25rem;
+}
+
+.books-form input,
+.books-form select {
+  padding: 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font: inherit;
+}

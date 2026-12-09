@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import axios from "axios";
+import { useEffect, useState } from "react";
 
 // Asks the backend whether the user has a session.
 // Login and logout are full-page redirects, so checking once on load is enough.

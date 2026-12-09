@@ -14,6 +14,7 @@ const Header = () => {
         <NavLink to="/" end>
           Home
         </NavLink>
+        <NavLink to="/books">Books</NavLink>
         {!loading &&
           (isAuthenticated ? (
             <>

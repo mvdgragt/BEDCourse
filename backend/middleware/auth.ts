@@ -1,5 +1,5 @@
-import { auth } from "express-openid-connect";
 import dotenv from "dotenv";
+import { auth, type ConfigParams } from "express-openid-connect";
 import { z } from "zod";
 
 dotenv.config();
@@ -15,13 +15,13 @@ const envSchema = z.object({
 
 const result = envSchema.safeParse(process.env);
 if (!result.success) {
-  console.error("Invalid .env settings:\n" + z.prettifyError(result.error));
+  console.error(`Invalid .env settings:\n${z.prettifyError(result.error)}`);
   process.exit(1);
 }
 const env = result.data;
 
 // Auth0 configuration
-const config = {
+const config: ConfigParams = {
   authRequired: false,
   auth0Logout: true,
   secret: env.SECRET,

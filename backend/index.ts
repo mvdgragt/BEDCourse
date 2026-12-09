@@ -1,10 +1,13 @@
-// backend/index.js
-import express from "express";
-import { authMiddleware } from "./middleware/auth.js";
-import pkg from "express-openid-connect";
-import cors from "cors";
+// backend/index.ts
 
-const { requiresAuth } = pkg;
+import cors from "cors";
+import express from "express";
+// express-openid-connect is a CommonJS package: requiresAuth cannot be a named import
+import openid from "express-openid-connect";
+import { authMiddleware } from "./middleware/auth.ts";
+import libraryRoutes from "./routes/library.ts";
+
+const { requiresAuth } = openid;
 const app = express();
 app.use(authMiddleware);
 
@@ -17,14 +20,17 @@ app.use(
 );
 
 // Log in, then go straight back to the React app's profile page
-app.get("/login", (req, res) => {
+app.get("/login", (_req, res) => {
   res.oidc.login({ returnTo: "http://localhost:5173/profile" });
 });
 
 // The backend has no pages of its own: send visitors to the React app
-app.get("/", (req, res) => {
+app.get("/", (_req, res) => {
   res.redirect("http://localhost:5173");
 });
+
+// Library API: /api/genres, /api/books, /api/books/:id
+app.use("/api", libraryRoutes);
 
 // Tells the client whether the user is logged in (no redirect, unlike requiresAuth)
 app.get("/auth/status", (req, res) => {
@@ -38,14 +44,6 @@ app.get("/profile", requiresAuth(), (req, res) => {
     console.log(error);
   }
 });
-
-// Protected route
-// app.get("/secure-data", verifyToken, (req, res) => {
-//   res.json({
-//     message: "This is protected data",
-//     user: req.user, // Decoded token info
-//   });
-// });
 
 const PORT = process.env.PORT || 5001;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

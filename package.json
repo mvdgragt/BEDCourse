@@ -1,0 +1,17 @@
+{
+  "name": "auth0withexpress",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n backend,client -c blue,magenta \"npm run dev -w backend\" \"npm run dev -w client\"",
+    "lint": "biome check .",
+    "format": "biome check --write ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "concurrently": "^10.1.0"
+  }
+}
