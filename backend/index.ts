@@ -1,9 +1,14 @@
 // backend/index.ts
 
 import cors from "cors";
-import express from "express";
+import express, {
+  type NextFunction,
+  type Request,
+  type Response,
+} from "express";
 // express-openid-connect is a CommonJS package: requiresAuth cannot be a named import
 import openid from "express-openid-connect";
+import { pool } from "./db.ts";
 import { authMiddleware } from "./middleware/auth.ts";
 import libraryRoutes from "./routes/library.ts";
 
@@ -18,6 +23,16 @@ app.use(
     credentials: true,
   }),
 );
+
+// Health check for Docker: is the API alive, and can it reach the database?
+app.get("/health", async (_req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "database unavailable" });
+  }
+});
 
 // Log in, then go straight back to the React app's profile page
 app.get("/login", (_req, res) => {
@@ -43,6 +58,12 @@ app.get("/profile", requiresAuth(), (req, res) => {
   } catch (error) {
     console.log(error);
   }
+});
+
+// Errors from the routes end up here: log them, answer with JSON
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err);
+  res.status(500).json({ error: "Something went wrong" });
 });
 
 const PORT = process.env.PORT || 5001;

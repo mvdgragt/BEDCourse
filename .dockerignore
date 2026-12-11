@@ -1,0 +1,15 @@
+# The build context is the repo root, so this file sits in the root too.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+tests
+test-results
+playwright-report
+blob-report
+*.log
+**/Dockerfile
+.dockerignore
