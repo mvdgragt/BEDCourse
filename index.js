@@ -60,6 +60,9 @@ app.param("id", (req, res, next, id) => {
 // Without parameters: all books.
 // Bonus: /books?search=ring and /books?page=2 (10 books per page)
 app.get("/books", async (req, res) => {
+  Sentry.addBreadcrumb({ message: "Fetch all books", level: "info" });
+  Sentry.setTag("feature", "books");
+
   try {
     const { search, page } = req.query;
     const options = {
@@ -89,6 +92,9 @@ app.get("/books", async (req, res) => {
 });
 
 app.get("/books/:id", async (req, res) => {
+  Sentry.addBreadcrumb({ message: `Fetch book ${req.params.id}`, level: "info" });
+  Sentry.setTag("feature", "books");
+
   try {
     const book = await Book.findByPk(req.params.id, {
       include: { model: Author, attributes: ["name"] },
@@ -101,6 +107,9 @@ app.get("/books/:id", async (req, res) => {
 });
 
 app.post("/books", async (req, res) => {
+  Sentry.addBreadcrumb({ message: "Create book", level: "info" });
+  Sentry.setTag("feature", "books");
+
   try {
     const { title, genre, published_year, author_id } = req.body ?? {};
     const book = await Book.create({ title, genre, published_year, author_id });
@@ -112,6 +121,9 @@ app.post("/books", async (req, res) => {
 
 // Only changes the fields you send.
 app.put("/books/:id", async (req, res) => {
+  Sentry.addBreadcrumb({ message: `Update book ${req.params.id}`, level: "info" });
+  Sentry.setTag("feature", "books");
+
   try {
     const book = await Book.findByPk(req.params.id);
     if (!book) return res.status(404).json({ error: "Book not found" });
@@ -127,6 +139,9 @@ app.put("/books/:id", async (req, res) => {
 });
 
 app.delete("/books/:id", async (req, res) => {
+  Sentry.addBreadcrumb({ message: `Delete book ${req.params.id}`, level: "info" });
+  Sentry.setTag("feature", "books");
+
   try {
     const book = await Book.findByPk(req.params.id);
     if (!book) return res.status(404).json({ error: "Book not found" });
@@ -140,6 +155,9 @@ app.delete("/books/:id", async (req, res) => {
 // ---------- Authors (one-to-many) ----------
 
 app.get("/authors/:id/books", async (req, res) => {
+  Sentry.addBreadcrumb({ message: `Fetch books of author ${req.params.id}`, level: "info" });
+  Sentry.setTag("feature", "authors");
+
   try {
     const author = await Author.findByPk(req.params.id, { include: Book });
     if (!author) return res.status(404).json({ error: "Author not found" });
@@ -152,6 +170,9 @@ app.get("/authors/:id/books", async (req, res) => {
 // ---------- Members and loans (many-to-many) ----------
 
 app.get("/members/:id/loans", async (req, res) => {
+  Sentry.addBreadcrumb({ message: `Fetch loans of member ${req.params.id}`, level: "info" });
+  Sentry.setTag("feature", "members");
+
   try {
     const member = await Member.findByPk(req.params.id, {
       include: { model: Loan, include: Book },
@@ -167,6 +188,9 @@ app.get("/members/:id/loans", async (req, res) => {
 // Postgres checks the rest: the foreign keys make sure that the member and the book
 // exist, and the unique index in init.sql stops two active loans for one book.
 app.post("/loans", async (req, res) => {
+  Sentry.addBreadcrumb({ message: "Create loan", level: "info" });
+  Sentry.setTag("feature", "loans");
+
   try {
     const { member_id, book_id } = req.body ?? {};
     const loan = await Loan.create({ member_id, book_id });
@@ -178,6 +202,9 @@ app.post("/loans", async (req, res) => {
 
 // Bonus: only the books that are not returned yet.
 app.get("/loans/active", async (req, res) => {
+  Sentry.addBreadcrumb({ message: "Fetch active loans", level: "info" });
+  Sentry.setTag("feature", "loans");
+
   try {
     const loans = await Loan.findAll({
       where: { returned_at: null },
