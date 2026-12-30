@@ -6,4 +6,8 @@ describe("Pizza Shop Integration Test", () => {
     const result = orderPizza("margherita");
     expect(result).toBe(true);
   });
+
+  test("should complete an order for a vegetarian pizza", () => {
+    expect(orderPizza("vegetarian")).toBe(true);
+  });
 });
