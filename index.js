@@ -1,78 +1,85 @@
 import express from "express";
-import "./db.js";
-import { Author } from "./models/Author.js";
-import { Book } from "./models/Book.js";
-import { Loan } from "./models/Loan.js";
-import { Member } from "./models/Member.js";
+import { Op } from "sequelize";
+import { Author, Book, Loan, Member } from "./models/index.js";
+import sequelize from "./sequelize.js";
 
 const app = express();
 const port = process.env.PORT ?? 3000;
 
 app.use(express.json());
-app.use(express.static("public")); // bonus: the small frontend
+
+async function testDatabaseConnection() {
+  try {
+    await sequelize.authenticate();
+    console.log("Database connection established successfully");
+  } catch (err) {
+    console.error("Unable to connect to the database:", err);
+  }
+}
 
 // Every catch block uses this, so the same mistake always gives the same status code.
 const handleError = (res, err) => {
-  // A schema rule failed (required, enum, min, max)
-  if (err.name === "ValidationError") {
-    return res.status(400).json({ error: err.message });
-  }
-  // A value has the wrong type, e.g. /books/abc is not a valid ObjectId
-  if (err.name === "CastError") {
-    return res.status(400).json({ error: `Invalid value for ${err.path}` });
-  }
-  // The body was not an object, e.g. an array
-  if (err.name === "ObjectParameterError") {
-    return res.status(400).json({ error: "Body must be a JSON object" });
-  }
-  // A unique index said no
-  if (err.code === 11000) {
-    const field = Object.keys(err.keyPattern ?? {})[0];
+  // A unique rule in Postgres said no.
+  if (err.name === "SequelizeUniqueConstraintError") {
     const message =
-      field === "book" ? "Book is already borrowed" : `That ${field} is already in use`;
+      err.parent.constraint === "one_active_loan_per_book"
+        ? "Book is already borrowed"
+        : err.parent.detail;
     return res.status(409).json({ error: message });
+  }
+  // A validate or allowNull rule in the model failed.
+  if (err.name === "SequelizeValidationError") {
+    return res.status(400).json({ error: err.errors.map((e) => e.message).join(", ") });
+  }
+  // A foreign key in Postgres said no. The detail explains which one.
+  if (err.name === "SequelizeForeignKeyConstraintError") {
+    const inUse = err.parent.detail.includes("still referenced");
+    return res.status(inUse ? 409 : 404).json({ error: err.parent.detail });
+  }
+  // Postgres codes that start with 22 mean "bad value", e.g. text in a number column.
+  if (err.parent?.code?.startsWith("22")) {
+    return res.status(400).json({ error: err.parent.message });
   }
   console.error(err);
   res.status(500).json({ error: "Something went wrong on the server" });
 };
 
-// ---------- Books (exercises 1, 2, 4, 5 and 6) ----------
+// Runs before every route with :id in it. 2147483647 is the biggest INT in Postgres.
+app.param("id", (req, res, next, id) => {
+  if (!/^\d+$/.test(id) || Number(id) > 2147483647) {
+    return res.status(400).json({ error: "id must be a whole number" });
+  }
+  next();
+});
 
-// /books?genre=fantasy&sort=-publishedYear&page=2&limit=5
+// ---------- Books ----------
+
+// Without parameters: all books.
+// Bonus: /books?search=ring and /books?page=2 (10 books per page)
 app.get("/books", async (req, res) => {
   try {
-    const { genre, sort } = req.query;
-    const page = Number(req.query.page ?? 1);
-    const limit = Number(req.query.limit ?? 10);
+    const { search, page } = req.query;
+    const options = {
+      include: { model: Author, attributes: ["name"] },
+      order: [["id", "ASC"]],
+    };
 
-    if (!Number.isInteger(page) || page < 1 || page > 1_000_000) {
-      return res.status(400).json({ error: "page must be a whole number from 1" });
-    }
-    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-      return res.status(400).json({ error: "limit must be between 1 and 100" });
-    }
-
-    // A minus sign means descending: -publishedYear is newest first.
-    const allowedSorts = ["title", "genre", "publishedYear"];
-    const sortField = String(sort ?? "").replace(/^-/, "");
-    if (sort !== undefined && !allowedSorts.includes(sortField)) {
-      return res
-        .status(400)
-        .json({ error: `Invalid sort. Allowed values: ${allowedSorts.join(", ")}` });
+    if (search) {
+      // % and _ are wildcards in LIKE, so we escape them to search for the real character.
+      const text = String(search).replace(/[\\%_]/g, "\\$&");
+      options.where = { title: { [Op.iLike]: `%${text}%` } };
     }
 
-    const filter = genre ? { genre } : {};
-    const [total, data] = await Promise.all([
-      Book.countDocuments(filter),
-      Book.find(filter)
-        // _id breaks ties, so a book never shows up on two pages.
-        .sort(sort ? `${sort} _id` : "_id")
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .populate("author"),
-    ]);
+    if (page !== undefined) {
+      const pageNumber = Number(page);
+      if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > 1_000_000) {
+        return res.status(400).json({ error: "page must be a whole number from 1" });
+      }
+      options.limit = 10;
+      options.offset = (pageNumber - 1) * 10;
+    }
 
-    res.json({ page, limit, total, data });
+    res.json(await Book.findAll(options));
   } catch (err) {
     handleError(res, err);
   }
@@ -80,7 +87,9 @@ app.get("/books", async (req, res) => {
 
 app.get("/books/:id", async (req, res) => {
   try {
-    const book = await Book.findById(req.params.id).populate("author");
+    const book = await Book.findByPk(req.params.id, {
+      include: { model: Author, attributes: ["name"] },
+    });
     if (!book) return res.status(404).json({ error: "Book not found" });
     res.json(book);
   } catch (err) {
@@ -90,13 +99,8 @@ app.get("/books/:id", async (req, res) => {
 
 app.post("/books", async (req, res) => {
   try {
-    const book = new Book(req.body);
-    await book.validate();
-    // MongoDB has no foreign keys, so we check the author ourselves.
-    if (book.author && !(await Author.exists({ _id: book.author }))) {
-      return res.status(404).json({ error: "Author not found" });
-    }
-    await book.save();
+    const { title, genre, published_year, author_id } = req.body ?? {};
+    const book = await Book.create({ title, genre, published_year, author_id });
     res.status(201).json(book);
   } catch (err) {
     handleError(res, err);
@@ -106,28 +110,13 @@ app.post("/books", async (req, res) => {
 // Only changes the fields you send.
 app.put("/books/:id", async (req, res) => {
   try {
-    // An _id can never change, so we leave it out.
-    const { _id, ...changes } = req.body ?? {};
-    if (Object.keys(changes).length === 0) {
-      return res.status(400).json({ error: "Body cannot be empty" });
-    }
-    // Keys like $unset are MongoDB commands, not book fields.
-    if (Object.keys(changes).some((key) => key.startsWith("$"))) {
-      return res.status(400).json({ error: "Field names cannot start with $" });
-    }
-    if (changes.author && !(await Author.exists({ _id: changes.author }))) {
-      return res.status(404).json({ error: "Author not found" });
-    }
-
-    const book = await Book.findByIdAndUpdate(
-      req.params.id,
-      { $set: changes },
-      // returnDocument: "after" gives back the updated book. It replaces
-      // { new: true } from the video, which is deprecated in Mongoose 9.
-      // Updates skip the schema rules unless you ask for runValidators.
-      { returnDocument: "after", runValidators: true },
-    );
+    const book = await Book.findByPk(req.params.id);
     if (!book) return res.status(404).json({ error: "Book not found" });
+
+    // "fields" is the list of columns a client may change, so never the id.
+    await book.update(req.body ?? {}, {
+      fields: ["title", "genre", "published_year", "author_id"],
+    });
     res.json(book);
   } catch (err) {
     handleError(res, err);
@@ -136,217 +125,65 @@ app.put("/books/:id", async (req, res) => {
 
 app.delete("/books/:id", async (req, res) => {
   try {
-    const book = await Book.findByIdAndDelete(req.params.id);
+    const book = await Book.findByPk(req.params.id);
     if (!book) return res.status(404).json({ error: "Book not found" });
+    await book.destroy();
     res.json({ message: "Book deleted", book });
   } catch (err) {
     handleError(res, err);
   }
 });
 
-// ---------- Authors (exercise 6) ----------
-
-app.get("/authors", async (req, res) => {
-  try {
-    res.json(await Author.find());
-  } catch (err) {
-    handleError(res, err);
-  }
-});
-
-app.post("/authors", async (req, res) => {
-  try {
-    const author = await new Author(req.body).save();
-    res.status(201).json(author);
-  } catch (err) {
-    handleError(res, err);
-  }
-});
+// ---------- Authors (one-to-many) ----------
 
 app.get("/authors/:id/books", async (req, res) => {
   try {
-    const author = await Author.findById(req.params.id);
+    const author = await Author.findByPk(req.params.id, { include: Book });
     if (!author) return res.status(404).json({ error: "Author not found" });
-    res.json(await Book.find({ author: author._id }));
+    res.json(author);
   } catch (err) {
     handleError(res, err);
   }
 });
 
-// ---------- Members and loans (exercise 7) ----------
-
-app.get("/members", async (req, res) => {
-  try {
-    res.json(await Member.find());
-  } catch (err) {
-    handleError(res, err);
-  }
-});
-
-app.post("/members", async (req, res) => {
-  try {
-    const { name, email } = req.body ?? {};
-    const member = await new Member({ name, email }).save();
-    res.status(201).json(member);
-  } catch (err) {
-    handleError(res, err);
-  }
-});
+// ---------- Members and loans (many-to-many) ----------
 
 app.get("/members/:id/loans", async (req, res) => {
   try {
-    const member = await Member.findById(req.params.id);
+    const member = await Member.findByPk(req.params.id, {
+      include: { model: Loan, include: Book },
+    });
     if (!member) return res.status(404).json({ error: "Member not found" });
-    res.json(await Loan.find({ member: member._id }).populate("book"));
+    res.json(member);
   } catch (err) {
     handleError(res, err);
   }
 });
 
-// Body: { "book": "<book id>", "member": "<member id>" }
+// Body: { "member_id": 1, "book_id": 3 }
+// Postgres checks the rest: the foreign keys make sure that the member and the book
+// exist, and the unique index in init.sql stops two active loans for one book.
 app.post("/loans", async (req, res) => {
   try {
-    const { book, member } = req.body ?? {};
-    const loan = new Loan({ book, member });
-    await loan.validate();
-
-    // No foreign keys, so checking that both exist is our job.
-    if (!(await Book.exists({ _id: loan.book }))) {
-      return res.status(404).json({ error: "Book not found" });
-    }
-    if (!(await Member.exists({ _id: loan.member }))) {
-      return res.status(404).json({ error: "Member not found" });
-    }
-    // { returnedAt: null } also matches loans where returnedAt is missing.
-    if (await Loan.exists({ book: loan.book, returnedAt: null })) {
-      return res.status(409).json({ error: "Book is already borrowed" });
-    }
-
-    await loan.save();
+    const { member_id, book_id } = req.body ?? {};
+    const loan = await Loan.create({ member_id, book_id });
     res.status(201).json(loan);
   } catch (err) {
     handleError(res, err);
   }
 });
 
-app.patch("/loans/:id/return", async (req, res) => {
+// Bonus: only the books that are not returned yet.
+app.get("/loans/active", async (req, res) => {
   try {
-    const loan = await Loan.findById(req.params.id);
-    if (!loan) return res.status(404).json({ error: "Loan not found" });
-    if (loan.returnedAt) {
-      return res.status(409).json({ error: "Book was already returned" });
-    }
-    loan.returnedAt = new Date();
-    await loan.save();
-    res.json(loan);
-  } catch (err) {
-    handleError(res, err);
-  }
-});
-
-// ---------- Statistics (exercise 8) ----------
-
-// SELECT genre, COUNT(*) FROM books GROUP BY genre ORDER BY count DESC
-app.get("/stats/genres", async (req, res) => {
-  try {
-    const stats = await Book.aggregate([
-      { $group: { _id: "$genre", count: { $sum: 1 } } },
-      { $sort: { count: -1, _id: 1 } },
-      { $project: { _id: 0, genre: { $ifNull: ["$_id", "unknown"] }, count: 1 } },
-    ]);
-    res.json(stats);
-  } catch (err) {
-    handleError(res, err);
-  }
-});
-
-app.get("/stats/top-authors", async (req, res) => {
-  try {
-    const stats = await Book.aggregate([
-      { $match: { author: { $ne: null } } },
-      { $group: { _id: "$author", books: { $sum: 1 } } },
-      // populate() does not work in a pipeline. $lookup is the JOIN here.
-      { $lookup: { from: "authors", localField: "_id", foreignField: "_id", as: "author" } },
-      { $unwind: "$author" },
-      { $project: { _id: 0, author: "$author.name", books: 1 } },
-      { $sort: { books: -1, author: 1 } },
-      { $limit: 5 },
-    ]);
-    res.json(stats);
-  } catch (err) {
-    handleError(res, err);
-  }
-});
-
-// ---------- Embedded loans (exercise 9) ----------
-// The second version: loans live in member.recentLoans, not in their own collection.
-// The two versions don't know about each other. It's an experiment to compare them.
-
-app.post("/embedded/loans", async (req, res) => {
-  try {
-    const { book: bookId, member: memberId } = req.body ?? {};
-    const book = await Book.findById(bookId);
-    if (!book) return res.status(404).json({ error: "Book not found" });
-    const member = await Member.findById(memberId);
-    if (!member) return res.status(404).json({ error: "Member not found" });
-
-    const borrowed = await Member.exists({
-      recentLoans: { $elemMatch: { book: book._id, returnedAt: null } },
+    const loans = await Loan.findAll({
+      where: { returned_at: null },
+      include: [
+        { model: Member, attributes: ["name"] },
+        { model: Book, attributes: ["title"] },
+      ],
+      order: [["loan_date", "ASC"]],
     });
-    if (borrowed) return res.status(409).json({ error: "Book is already borrowed" });
-
-    member.recentLoans.push({ book: book._id, title: book.title });
-    await member.save();
-    res.status(201).json(member.recentLoans.at(-1));
-  } catch (err) {
-    handleError(res, err);
-  }
-});
-
-app.patch("/embedded/loans/:id/return", async (req, res) => {
-  try {
-    const member = await Member.findOne({ "recentLoans._id": req.params.id });
-    if (!member) return res.status(404).json({ error: "Loan not found" });
-    const loan = member.recentLoans.id(req.params.id);
-    if (loan.returnedAt) {
-      return res.status(409).json({ error: "Book was already returned" });
-    }
-    loan.returnedAt = new Date();
-    await member.save();
-    res.json(loan);
-  } catch (err) {
-    handleError(res, err);
-  }
-});
-
-// EASIER: one document holds the member, the loans and the titles. No populate().
-app.get("/embedded/members/:id/loans", async (req, res) => {
-  try {
-    const member = await Member.findById(req.params.id);
-    if (!member) return res.status(404).json({ error: "Member not found" });
-    res.json(member.recentLoans);
-  } catch (err) {
-    handleError(res, err);
-  }
-});
-
-// HARDER: "which books are borrowed right now?" The loans are spread over all
-// members, so we unpack every array first. With a Loan collection this is just
-// Loan.find({ returnedAt: null }).
-app.get("/embedded/loans/active", async (req, res) => {
-  try {
-    const loans = await Member.aggregate([
-      { $unwind: "$recentLoans" },
-      { $match: { "recentLoans.returnedAt": null } },
-      {
-        $project: {
-          _id: "$recentLoans._id",
-          title: "$recentLoans.title",
-          borrowedAt: "$recentLoans.borrowedAt",
-          member: "$name",
-        },
-      },
-    ]);
     res.json(loans);
   } catch (err) {
     handleError(res, err);
@@ -366,6 +203,8 @@ app.use((err, req, res, next) => {
   }
   handleError(res, err);
 });
+
+await testDatabaseConnection();
 
 app.listen(port, () => {
   console.log(`Server is running on http://localhost:${port}`);

@@ -1,7 +1,13 @@
-import mongoose from "mongoose";
+import { DataTypes } from "sequelize";
+import sequelize from "../sequelize.js";
 
-const authorSchema = new mongoose.Schema({
-  name: { type: String, required: [true, "Name is required"], trim: true },
-});
+const Author = sequelize.define(
+  "Author",
+  {
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    name: { type: DataTypes.STRING(50), allowNull: false },
+  },
+  { tableName: "authors", timestamps: false },
+);
 
-export const Author = mongoose.model("Author", authorSchema);
+export default Author;

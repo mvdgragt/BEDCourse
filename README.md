@@ -1,219 +1,228 @@
-username: admin
-password: pass
+# Week 10 – Sequelize: From SQL Queries to Models
 
-# MongoDB & Mongoose Homework: The Library, the NoSQL Way
+**Video:** [Sequelize with Postgres and Node.js](https://www.youtube.com/watch?v=11zy9iJV4Kk)
 
-### Practice Based on Class Code
+The last three weeks you wrote JOINs and subqueries by hand. This week you will let **Sequelize** write the SQL for you, and you will check that it writes the same SQL you would have written yourself.
 
-For the last few weeks our library lived in **PostgreSQL**: strict tables, columns and types, like a neatly organized filing cabinet. This week we rebuilt a similar app on **MongoDB**, the flexible "scrapbook" where data is stored as documents. We used:
+You will not start from scratch. You will take your **library project** (Express + Postgres in Docker + `pg`) and move it over to Sequelize, step by step.
 
-- **Docker** to run **MongoDB** and **mongo-express** (the web UI, like pgAdmin was for Postgres)
-- **Mongoose** to connect from Node, define a **Schema** and a **Model**, and do CRUD
-- `Model.find()`, `new Model(req.body).save()`, `findByIdAndUpdate()` and `findByIdAndDelete()` for the four routes
-- `try`/`catch` on every route and `.then()`/`.catch()` on the connection
+---
 
-The big idea from the video: **SQL is a filing cabinet** (structured, strict), **NoSQL is a scrapbook** (flexible, schema-light). This week you'll feel that difference by building the _same_ library you already built in SQL.
-
-## Goal
-
-Rebuild your library API on MongoDB with Mongoose, then use Mongoose features (validation, queries, references, aggregation) to match what you did in SQL, and reflect on when you'd choose each.
-
-**Videos:**
-
-- Part 7 (MongoDB, Mongoose & mongo-express): https://www.youtube.com/watch?v=hhsKANNQBDg
-- (For comparison) Part 4 (PostgreSQL + Express): https://www.youtube.com/watch?v=frTlOUg3-Ik
-
-- Github From the lesson: https://github.com/mvdgragt/BEDCourse/tree/week9/mongodb-express-docker
-
-## Project Outline
-
-```
-week9-mongodb/
-  ├── compose.yml     : your MongoDB + mongo-express containers
-  ├── .env            : your environment variables (NOT on GitHub!)
-  ├── .env.example    : the same keys with fake values
-  ├── .gitignore      : node_modules and .env
-  ├── package.json    : with "type": "module"
-  ├── index.js        : your Express server
-  ├── db.js           : your Mongoose connection
-  ├── models/         : one file per model (Book.js, Author.js, Member.js, Loan.js)
-  └── COMPARISON.md   : challenge 9 — your SQL vs NoSQL write-up
-```
-
-## Resources
-
-- Extra Reading:
-  - **Mongoose**:
-    - Getting started: https://mongoosejs.com/docs/index.html
-    - Schemas and types: https://mongoosejs.com/docs/guide.html
-    - Built-in validation (`required`, `min`, `enum`, `default`): https://mongoosejs.com/docs/validation.html
-    - Queries (filter, `.sort()`, `.limit()`, `.skip()`): https://mongoosejs.com/docs/queries.html
-    - References and `.populate()`: https://mongoosejs.com/docs/populate.html
-    - Aggregation (challenge 8): https://mongoosejs.com/docs/api/aggregate.html
-  - **MongoDB**:
-    - CRUD operations: https://www.mongodb.com/docs/manual/crud/
-    - Data modelling: embedding vs referencing: https://www.mongodb.com/docs/manual/data-modeling/
-    - SQL to MongoDB mapping chart (very useful!): https://www.mongodb.com/docs/manual/reference/sql-comparison/
-  - **Docker images**:
-    - MongoDB: https://hub.docker.com/_/mongo
-    - mongo-express: https://hub.docker.com/_/mongo-express
-
-**Read before you start:** the Mongoose _Getting started_ page and the MongoDB _SQL to MongoDB mapping chart_. The chart shows how every SQL idea you know translates to MongoDB.
-
-### Key Concepts
-
-```js
-// A schema is like a loose CREATE TABLE: it describes a document's shape
-const bookSchema = new mongoose.Schema({
-  title: { type: String, required: true },
-  genre: String,
-  publishedYear: Number,
-});
-
-const Book = mongoose.model("Book", bookSchema); // "Book" → the "books" collection
-
-// CRUD with Mongoose
-await Book.find(); // SELECT * FROM books
-await Book.findById(id); // ... WHERE id = ...
-await new Book(req.body).save(); // INSERT
-await Book.findByIdAndUpdate(id, data, { new: true }); // UPDATE (new: return updated doc)
-await Book.findByIdAndDelete(id); // DELETE
-```
-
-```js
-// Queries with filters, sorting and paging
-await Book.find({ genre: "fantasy" }) // WHERE genre = 'fantasy'
-  .sort({ publishedYear: -1 }) // ORDER BY published_year DESC
-  .limit(10) // LIMIT 10
-  .skip(20); // OFFSET 20
-```
+## Run this project
 
 ```bash
-docker compose up -d
-node --watch index.js
+cp .env.example .env      # then change the values if you need to
+npm install
+docker compose up -d      # Postgres + pgAdmin, init.sql creates and fills the tables
+npm run dev               # http://localhost:3000/books
 ```
 
-**Reminders from the video:** the mongo-express service uses the `mongo-express` image (not `express`); `ME_CONFIG_MONGODB_SERVER` must match your MongoDB container name; mongo-express is on `localhost:8081`; declare your named volume at the top level; and don't add `useNewUrlParser`/`useUnifiedTopology` (they do nothing now).
+- **Port 5432 already in use?** Change `DB_PORT` in `.env`, for example to `5434`.
+- **pgAdmin** runs on http://localhost:5050. Log in with the email and password from `.env`. Add a server with host `postgres` and port `5432`, because pgAdmin runs inside Docker.
+- **Start again with fresh data:** `docker compose down -v` and then `docker compose up -d`. Careful: `-v` deletes everything in this project's database and your pgAdmin settings.
 
-## Skill 1: Setup
+| Route                    | What it does                                                    |
+| ------------------------ | --------------------------------------------------------------- |
+| `GET /books`             | All books with their author's name (`?search=ring`, `?page=2`)   |
+| `GET /books/:id`         | One book                                                        |
+| `POST /books`            | Add a book (`title`, `genre`, `published_year`, `author_id`)    |
+| `PUT /books/:id`         | Change the fields you send                                      |
+| `DELETE /books/:id`      | Delete a book                                                   |
+| `GET /authors/:id/books` | An author with all their books                                  |
+| `POST /loans`            | A member borrows a book (`member_id`, `book_id`)                |
+| `GET /members/:id/loans` | A member with all their loans and the books                     |
+| `GET /loans/active`      | Loans that are not returned yet                                 |
 
-Create a `compose.yml` with two services:
+---
 
-- **MongoDB** (`mongo` image), container named `mongodb`, port `27017:27017`, and a **named volume** mounted at `/data/db` so your data survives a restart
-- **mongo-express** (`mongo-express` image), port `8081:8081`, with `ME_CONFIG_MONGODB_SERVER` set to `mongodb`
+## Learning goals
 
-Put credentials and the connection string in `.env` (and make an `.env.example`). Then:
+After this assignment you can:
 
-- `npm init -y`, add `"type": "module"` to `package.json`
-- `npm install express mongoose`, and `npm install -D dotenv` if you want it (or just `dotenv`)
-- Connect in `db.js` using `process.env.MONGO_URI`, with `.then()`/`.catch()` logging
-- Run `docker compose up -d` and open `http://localhost:8081`. mongo-express will ask you to log in:
+- Explain what an ORM is and when it helps (and when it doesn't)
+- Connect an Express app to Postgres with Sequelize
+- Define models and use them for CRUD (create, read, update, delete)
+- Build one-to-many and many-to-many relationships with Sequelize
+- Read the SQL that Sequelize generates and compare it to your own JOINs
 
-  ```
-  username: admin
-  password: pass
-  ```
+---
 
-  Then check your database appears once you insert something.
+## Before you start
 
-**Tip:** Your connection string looks like `mongodb://localhost:27017/library`. The database is created automatically the first time you write to it.
+1. Create a new branch: `week10/Sequelize`
+2. Make sure your library project runs and your Postgres container is up
+3. Watch the video once without coding, then once while coding along
 
-## Skill 2: The Assignments
+> **Tip:** In the video, the app crashes at first because of a missing `.js` at the end of an import. When you use ES modules (`import ... from`), local imports need the file extension: `import sequelize from './sequelize.js'`.
 
-Do them in order; each builds on the last. Test every route in **Insomnia**, both the success case and the error cases.
+---
 
-### 🟢 Easy — the video, as a library
+## Skill 1: Understand the ORM
 
-**1. Book model + read and create**
+Answer these in `ANSWERS.md`, in your own words. Full sentences, please. Explain the _why_, not only the _what_.
 
-- Make `models/Book.js` with `title` (String), `genre` (String) and `publishedYear` (Number)
-- Build `GET /books` (all books) and `POST /books` (add one), just like the video's items
-- Wrap both in `try`/`catch` and return a `500` with a JSON error message if something fails
+1. The video calls Sequelize a "translator". What does it translate, and from what into what?
+2. What does ORM stand for? What is the "object" and what is the "relational" part?
+3. Write the SQL that `Book.findAll()` runs. Then write the SQL for `Book.findByPk(3)`.
+4. In `new Sequelize(...)`, what does each of these do: `host`, `port`, `dialect`, `logging`?
+5. What does `sequelize.sync()` do? What would `sequelize.sync({ force: true })` do, and why should you **never** use it on a database with real data?
+6. Name one situation where writing plain SQL is better than using an ORM.
 
-**2. Finish the CRUD**
+---
 
-- Add `GET /books/:id`, `PUT /books/:id` and `DELETE /books/:id`
-- Use `findById`, `findByIdAndUpdate(id, data, { new: true })` and `findByIdAndDelete`
-- If the id doesn't exist, return `404` with `{ "error": "Book not found" }` (not a `500`)
+## Skill 2: Connect with Sequelize
 
-**3. Clean up: `.env` and structure**
+1. Install Sequelize:
 
-- Move the connection string to `.env` and read it with `process.env.MONGO_URI`
-- Put the Mongoose connection in `db.js` and import it in `index.js`
-- Add `.env` and `node_modules` to `.gitignore`, and commit an `.env.example`
-- Add `.then()`/`.catch()` on the connection so a failed DB connection prints a clear message
+   ```bash
+   npm install sequelize
+   ```
 
-### 🟡 Medium — Mongoose does more than Postgres gave you for free
+   (You already have `pg` from your library project. Sequelize uses it under the hood.)
 
-**4. Schema validation (the scrapbook gets some rules)**
+2. Create `sequelize.js` and connect using your `.env` variables (`DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`). Never hard-code your password.
+3. In `index.js`, write a `testDatabaseConnection()` function that:
+   - calls `sequelize.authenticate()`
+   - logs `Database connection established successfully` if it works
+   - logs `Unable to connect to the database:` plus the error if it fails
+4. Remove the old `pg` `Pool` once everything works with Sequelize.
 
-NoSQL is flexible, but Mongoose lets you add just the rules you want:
+---
 
-- `title`: `required`, with a custom message
-- `genre`: an `enum` of allowed values (e.g. fantasy, dystopian, children, classic)
-- `publishedYear`: a Number with a sensible `min`/`max`
-- Add `timestamps: true` to the schema so every book gets `createdAt`/`updatedAt` automatically
-- A failed validation throws; catch it and return `400` with the message, not `500`
+## Skill 3: The Book model and CRUD
 
-**Compare:** In Postgres these were `NOT NULL`, `CHECK` and a `CASE`/whitelist. Which felt easier here?
+1. Create `models/Book.js`. Your model must **match your existing `books` table**: same table name, same column names, same types.
 
-**5. Filter, sort and paginate with query params**
+   > `sync()` only creates tables that don't exist yet. It does **not** change a table that already exists. If your model doesn't match your table, you'll get errors, not a fixed table.
 
-Make `GET /books` understand:
+   Requirements:
+   - `id`: integer, primary key, auto increment
+   - `title`: string, not null
+   - at least two more columns from your table (for example `year`, `isbn`, `page_count`)
+   - `tableName` set to your table name
+   - `timestamps: false`, unless your table has `createdAt`/`updatedAt` columns
 
-- `/books?genre=fantasy` → only that genre (`Book.find({ genre })`)
-- `/books?sort=publishedYear` → sorted (`.sort()`)
-- `/books?page=2&limit=5` → `.limit()` and `.skip()`, defaulting to page 1
-- Return `{ page, limit, total, data }`, using `Book.countDocuments(filter)` for the total
+2. Rewrite your book routes with Sequelize:
 
-**6. Authors as references (one-to-many)**
+   | Route               | Sequelize method                          |
+   | ------------------- | ----------------------------------------- |
+   | `GET /books`        | `Book.findAll()`                          |
+   | `GET /books/:id`    | `Book.findByPk()`                         |
+   | `POST /books`       | `Book.create()`                           |
+   | `PUT /books/:id`    | `findByPk()` + `save()` (or `update()`)   |
+   | `DELETE /books/:id` | `findByPk()` + `destroy()`                |
 
-In SQL this was a foreign key. In Mongo you store an id and `populate` it:
+3. Every route that uses an `:id` must return **404** with a clear message when the book doesn't exist. (The video only does this for the update route, so do it for all of them.)
+4. Test every route in Insomnia (or Postman). Take a screenshot of each one working.
 
-- Make `models/Author.js` (`name`)
-- Add `author` to the book schema: `{ type: mongoose.Schema.Types.ObjectId, ref: "Author" }`
-- `POST /authors`, `GET /authors`
-- Make `GET /books` use `.populate("author")` so each book shows the author's details, not just an id
-- `GET /authors/:id/books` returns that author's books
+---
 
-**Compare:** this is the relationships video's one-to-many, but with `populate()` instead of `JOIN`.
+## Skill 4: Relationships (connect to last week!)
 
-### 🔴 Challenging — optional
+Last week you saw that `cd.bookings` connects members and facilities. Now you'll build the same kinds of relationships in your library with Sequelize.
 
-**7. Borrowing books (many-to-many with references)**
+### Part A: One-to-many (Author → Books)
 
-- Make `models/Member.js` (`name`, `email` with `unique: true`) and `models/Loan.js` with `book` and `member` as `ObjectId` refs, plus `borrowedAt` (default now) and `returnedAt` (optional)
-- `POST /loans` lets a member borrow a book. Reject with `409` if that book already has a loan where `returnedAt` is missing.
-- `PATCH /loans/:id/return` sets `returnedAt` to now
-- `GET /members/:id/loans` uses `.populate("book")` so you see titles, not ids
+One author can write many books. Each book has one author.
 
-**Think about it:** MongoDB won't stop you saving a `book` id that doesn't exist (no foreign keys!). Whose job is that now? (Hint: check it in your route before saving.)
+1. Create `models/Author.js` (at least `id` and `name`).
+2. Make sure `books` has an `author_id` column.
+3. Define the relationship in both directions:
 
-**8. Statistics with the aggregation pipeline**
+   ```js
+   Author.hasMany(Book, { foreignKey: 'author_id' });
+   Book.belongsTo(Author, { foreignKey: 'author_id' });
+   ```
 
-- `GET /stats/genres` returns the number of books per genre using an aggregation `$group` with `$sum`
-- `GET /stats/top-authors` returns authors sorted by how many books they have (`$group` then `$sort`)
+4. Add these routes:
+   - `GET /authors/:id/books`: an author with all their books
+   - `GET /books`: update it so each book includes its author's name (use `include`)
 
-**Compare:** this is `COUNT(*) ... GROUP BY` from the SQL weeks. Look up the aggregation pipeline and try `$group`, `$sort` and `$limit`.
+### Part B: Many-to-many (Members ↔ Books, through Loans)
 
-**9. Embedding vs referencing, and a verdict**
+A member can borrow many books, and a book can be borrowed by many members. `loans` is the junction table, just like `cd.bookings`.
 
-- Make a **second** version of loans that **embeds** recent loans as an array inside the member document instead of using a separate collection. Try one query that's easier this way and one that's harder.
-- Write `COMPARISON.md` (about half a page): using _your own_ Postgres library and this Mongo one, compare them on schema/validation, relationships (`JOIN` vs `populate`), and how each handled a change like "add a new field to books." End with: for a library system, which would you pick, and why?
-- **Bonus:** point a small frontend (or your Postgres frontend from before) at this API and confirm it works the same from the outside, whatever the database underneath.
+1. Create `models/Member.js` and `models/Loan.js`.
+2. `Loan` needs at least: `id`, `member_id`, `book_id`, `loan_date`, `returned_at` (can be null).
+3. Connect them:
 
-**Try it yourself first!** Use the Mongoose docs and the SQL-to-MongoDB chart. If something's off, `console.log` your `req.body`, the saved document and `err.message`, and remember the video's own lesson: half the bugs were fixed by restarting the server.
+   ```js
+   Member.belongsToMany(Book, { through: Loan, foreignKey: 'member_id', otherKey: 'book_id' });
+   Book.belongsToMany(Member, { through: Loan, foreignKey: 'book_id', otherKey: 'member_id' });
+   ```
 
-## When You Finish
+4. Add these routes:
+   - `POST /loans`: a member borrows a book
+   - `GET /members/:id/loans`: a member with all the books they have borrowed
 
-Make sure:
+In `ANSWERS.md`, answer: **why does the loan date belong in the `loans` table, and not in `books` or `members`?**
 
-- Every route works in Insomnia, including the error cases
-- Bad data gives a `400` and a missing id gives a `404` (never a `500`)
-- `.env` is in `.gitignore`, `.env.example` is committed
+---
 
-Push your project to your GitHub repository on the following branch: `week9/mongodb`
+## Skill 5: Look under the hood
 
-Your submission should include `compose.yml`, `package.json`, `index.js`, `db.js`, the `models` folder, and (if you did challenge 9) `COMPARISON.md`. In your pull request, list which exercises you completed.
+This is where last week and this week meet.
 
-Good luck! Same library, different shelving system. By the end you'll have built it both ways, which is the best way to understand why both exist. 📚
+1. In `sequelize.js`, set `logging: console.log` temporarily.
+2. Call `GET /authors/:id/books` and `GET /members/:id/loans`.
+3. Copy the SQL that Sequelize prints in your terminal into `QUERIES.md`.
+4. Under each one, write the JOIN query **you** would have written by hand last week.
+5. Answer in `QUERIES.md`:
+   - Does Sequelize use `INNER JOIN` or `LEFT OUTER JOIN` for `include`? Why do you think it chose that?
+   - What is different between its SQL and yours? (Look at the aliases and the column names.)
+
+Set `logging` back to `false` when you're done.
+
+---
+
+## Bonus (choose one or more)
+
+- **Search:** `GET /books?search=ring` returns books whose title contains the search word, case-insensitive. Hint: `Op.iLike` from `sequelize`.
+- **Only active loans:** `GET /loans/active` returns loans where `returned_at` is null, including the member's name and the book title.
+- **Validation:** add a `validate` rule to the `Book` model (for example, `year` must be between 1450 and the current year). What happens when you `POST` a book with an invalid year?
+- **Pagination:** `GET /books?page=2` returns 10 books per page. Hint: `limit` and `offset`.
+
+---
+
+## Additional reading
+
+All Sequelize links point to the official documentation for **version 6**, the current stable version. If you search online, check that what you find is about v6, because older tutorials use syntax that no longer works.
+
+### Read before you start (Skills 1–3)
+
+- [Getting Started](https://sequelize.org/docs/v6/getting-started/): installing Sequelize, connecting, and testing the connection with `authenticate()`.
+- [Model Basics](https://sequelize.org/docs/v6/core-concepts/model-basics/): defining models, data types, `tableName`, `timestamps`, and what `sync()`, `sync({ force: true })` and `sync({ alter: true })` do.
+- [Model Querying – Basics](https://sequelize.org/docs/v6/core-concepts/model-querying-basics/): `create`, `findAll`, `update`, `destroy`, and how `where` works.
+- [Model Querying – Finders](https://sequelize.org/docs/v6/core-concepts/model-querying-finders/): `findByPk`, `findOne` and `findAndCountAll`.
+
+### Read for Skills 4 and 5
+
+- [Associations](https://sequelize.org/docs/v6/core-concepts/assocs/): `hasMany`, `belongsTo` and `belongsToMany`, and why you define a relationship in both directions.
+- [Eager Loading](https://sequelize.org/docs/v6/advanced-association-concepts/eager-loading/): how `include` works, which kind of JOIN it uses by default, and how to change that. This page helps with the Skill 5 questions.
+- [Advanced M:N Associations](https://sequelize.org/docs/v6/advanced-association-concepts/advanced-many-to-many/): junction tables with extra columns, like `loan_date` in `loans`.
+
+### Read for the bonus tasks
+
+- [Operators](https://sequelize.org/docs/v6/core-concepts/model-querying-basics/#operators) (section on the Querying Basics page): `Op.iLike`, `Op.is`, `Op.between` and more.
+- [Limits and Pagination](https://sequelize.org/docs/v6/core-concepts/model-querying-basics/#limits-and-pagination) (section on the Querying Basics page): `limit` and `offset`.
+- [Validations & Constraints](https://sequelize.org/docs/v6/core-concepts/validations-and-constraints/): the difference between a validation (checked by Sequelize) and a constraint (checked by Postgres).
+
+### Background
+
+- [Raw Queries](https://sequelize.org/docs/v6/core-concepts/raw-queries/): how to run your own SQL through Sequelize when the ORM isn't the right tool. Useful for Skill 1, question 6.
+- [Node.js: Mandatory file extensions](https://nodejs.org/api/esm.html#mandatory-file-extensions): why `import ... from './sequelize.js'` needs the `.js`.
+- [PostgreSQL tutorial: Joins Between Tables](https://www.postgresql.org/docs/current/tutorial-join.html): a short refresher on JOINs from last week, before you compare them with Sequelize's SQL.
+
+---
+
+## What to hand in
+
+Push your `week10/Sequelize` branch with:
+
+- [ ] `sequelize.js` and a `models/` folder with `Book`, `Author`, `Member` and `Loan`
+- [ ] `index.js` using Sequelize, with no `pg` `Pool` left
+- [ ] `ANSWERS.md` with Skill 1 and the junction table question from Skill 4
+- [ ] `QUERIES.md` with the generated SQL, your own SQL, and your comparison
+- [ ] Screenshots of your Insomnia tests (in a `screenshots/` folder)
+
+If you get stuck on something, write down what you tried and where it broke. An honest "I got stuck here" is worth more than a copied solution.

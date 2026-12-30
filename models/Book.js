@@ -1,34 +1,35 @@
-import mongoose from "mongoose";
+import { DataTypes } from "sequelize";
+import sequelize from "../sequelize.js";
 
-const genres = [
-  "fantasy",
-  "dystopian",
-  "children",
-  "classic",
-  "science fiction",
-  "mystery",
-  "horror",
-];
+const currentYear = new Date().getFullYear();
 
-const bookSchema = new mongoose.Schema(
+const Book = sequelize.define(
+  "Book",
   {
-    title: { type: String, required: [true, "Title is required"], trim: true },
-    genre: {
-      type: String,
-      enum: {
-        values: genres,
-        message: `Genre must be one of: ${genres.join(", ")}`,
+    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+    title: {
+      type: DataTypes.STRING(100),
+      allowNull: false,
+      validate: {
+        len: { args: [1, 100], msg: "title must be 1 to 100 characters" },
       },
     },
-    publishedYear: {
-      type: Number,
-      min: [1000, "publishedYear must be 1000 or later"],
-      max: [new Date().getFullYear() + 1, "publishedYear is too far in the future"],
+    genre: {
+      type: DataTypes.STRING(50),
+      validate: { len: { args: [0, 50], msg: "genre can be at most 50 characters" } },
     },
-    // Like a foreign key, but MongoDB does not check that the author exists.
-    author: { type: mongoose.Schema.Types.ObjectId, ref: "Author" },
+    // Bonus: validation. Sequelize checks this before it sends any SQL.
+    published_year: {
+      type: DataTypes.INTEGER,
+      validate: {
+        isInt: { msg: "published_year must be a whole number" },
+        min: { args: [1450], msg: "published_year must be 1450 or later" },
+        max: { args: [currentYear], msg: "published_year cannot be in the future" },
+      },
+    },
+    author_id: { type: DataTypes.INTEGER },
   },
-  { timestamps: true }, // adds createdAt and updatedAt
+  { tableName: "books", timestamps: false },
 );
 
-export const Book = mongoose.model("Book", bookSchema);
+export default Book;
