@@ -26,4 +26,8 @@ describe("Pizza Shop Unit Tests", () => {
 
     expect(result).toBe(true);
   });
+
+  test("createPizza returns a vegetarian pizza for 110", () => {
+    expect(createPizza("vegetarian")).toEqual({ type: "vegetarian", price: 110 });
+  });
 });
