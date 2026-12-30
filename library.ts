@@ -32,6 +32,7 @@ export const MemberSchema = z.object({
 // Types inferred from the schemas
 export type Book = z.infer<typeof BookSchema>;
 export type Loan = z.infer<typeof LoanSchema>;
+export type Membership = z.infer<typeof MembershipSchema>;
 
 export const findBook = (title: unknown): Book => {
   const bookTitle = BookTitleSchema.parse(title);
@@ -60,10 +61,13 @@ export const borrowBook = (title: unknown, memberId: unknown): Loan => {
   return registerLoan(loanId, book.title, memberId);
 };
 
+export const borrowLimit = (membership: Membership): number => {
+  return membership === "premium" ? 5 : 2;
+};
+
 export const canBorrow = (member: unknown): boolean => {
   const { membership, booksOnLoan } = MemberSchema.parse(member);
-  const limit = membership === "premium" ? 5 : 2;
-  return booksOnLoan < limit;
+  return booksOnLoan < borrowLimit(membership);
 };
 
 export const borrowWithLimit = (title: unknown, member: unknown): Loan => {
