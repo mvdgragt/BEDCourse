@@ -14,8 +14,15 @@ export const BookSchema = z.object({
   copiesAvailable: z.number().int().nonnegative(),
 });
 
+export const LoanSchema = z.object({
+  loanId: z.number().int().positive(),
+  title: BookTitleSchema,
+  memberId: z.number().int().positive(),
+});
+
 // Types inferred from the schemas
 export type Book = z.infer<typeof BookSchema>;
+export type Loan = z.infer<typeof LoanSchema>;
 
 export const findBook = (title: unknown): Book => {
   const bookTitle = BookTitleSchema.parse(title);
@@ -28,4 +35,12 @@ export const checkOutBook = (book: unknown): number => {
     throw new Error("No copies available");
   }
   return Math.floor(Math.random() * 9000) + 1000;
+};
+
+export const registerLoan = (
+  loanId: unknown,
+  title: unknown,
+  memberId: unknown,
+): Loan => {
+  return LoanSchema.parse({ loanId, title, memberId });
 };
