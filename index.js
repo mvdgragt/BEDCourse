@@ -4,6 +4,7 @@ import express from "express";
 import { Op } from "sequelize";
 import { Author, Book, Loan, Member } from "./models/index.js";
 import sequelize from "./sequelize.js";
+import { reportError } from "./utils/reportError.js";
 
 const app = express();
 const port = process.env.PORT ?? 3000;
@@ -20,7 +21,7 @@ async function testDatabaseConnection() {
 }
 
 // Every catch block uses this, so the same mistake always gives the same status code.
-const handleError = (res, err) => {
+const handleError = (res, err, feature) => {
   // A unique rule in Postgres said no.
   if (err.name === "SequelizeUniqueConstraintError") {
     const message =
@@ -42,8 +43,8 @@ const handleError = (res, err) => {
   if (err.parent?.code?.startsWith("22")) {
     return res.status(400).json({ error: err.parent.message });
   }
-  Sentry.captureException(err);
-  console.error(err);
+  // Everything else is a real problem, so it goes to Sentry.
+  reportError(err, feature);
   res.status(500).json({ error: "Something went wrong on the server" });
 };
 
@@ -61,7 +62,6 @@ app.param("id", (req, res, next, id) => {
 // Bonus: /books?search=ring and /books?page=2 (10 books per page)
 app.get("/books", async (req, res) => {
   Sentry.addBreadcrumb({ message: "Fetch all books", level: "info" });
-  Sentry.setTag("feature", "books");
 
   try {
     const { search, page } = req.query;
@@ -87,13 +87,12 @@ app.get("/books", async (req, res) => {
 
     res.json(await Book.findAll(options));
   } catch (err) {
-    handleError(res, err);
+    handleError(res, err, "books");
   }
 });
 
 app.get("/books/:id", async (req, res) => {
   Sentry.addBreadcrumb({ message: `Fetch book ${req.params.id}`, level: "info" });
-  Sentry.setTag("feature", "books");
 
   try {
     const book = await Book.findByPk(req.params.id, {
@@ -102,27 +101,25 @@ app.get("/books/:id", async (req, res) => {
     if (!book) return res.status(404).json({ error: "Book not found" });
     res.json(book);
   } catch (err) {
-    handleError(res, err);
+    handleError(res, err, "books");
   }
 });
 
 app.post("/books", async (req, res) => {
   Sentry.addBreadcrumb({ message: "Create book", level: "info" });
-  Sentry.setTag("feature", "books");
 
   try {
     const { title, genre, published_year, author_id } = req.body ?? {};
     const book = await Book.create({ title, genre, published_year, author_id });
     res.status(201).json(book);
   } catch (err) {
-    handleError(res, err);
+    handleError(res, err, "books");
   }
 });
 
 // Only changes the fields you send.
 app.put("/books/:id", async (req, res) => {
   Sentry.addBreadcrumb({ message: `Update book ${req.params.id}`, level: "info" });
-  Sentry.setTag("feature", "books");
 
   try {
     const book = await Book.findByPk(req.params.id);
@@ -134,13 +131,12 @@ app.put("/books/:id", async (req, res) => {
     });
     res.json(book);
   } catch (err) {
-    handleError(res, err);
+    handleError(res, err, "books");
   }
 });
 
 app.delete("/books/:id", async (req, res) => {
   Sentry.addBreadcrumb({ message: `Delete book ${req.params.id}`, level: "info" });
-  Sentry.setTag("feature", "books");
 
   try {
     const book = await Book.findByPk(req.params.id);
@@ -148,7 +144,7 @@ app.delete("/books/:id", async (req, res) => {
     await book.destroy();
     res.json({ message: "Book deleted", book });
   } catch (err) {
-    handleError(res, err);
+    handleError(res, err, "books");
   }
 });
 
@@ -156,14 +152,13 @@ app.delete("/books/:id", async (req, res) => {
 
 app.get("/authors/:id/books", async (req, res) => {
   Sentry.addBreadcrumb({ message: `Fetch books of author ${req.params.id}`, level: "info" });
-  Sentry.setTag("feature", "authors");
 
   try {
     const author = await Author.findByPk(req.params.id, { include: Book });
     if (!author) return res.status(404).json({ error: "Author not found" });
     res.json(author);
   } catch (err) {
-    handleError(res, err);
+    handleError(res, err, "authors");
   }
 });
 
@@ -171,7 +166,6 @@ app.get("/authors/:id/books", async (req, res) => {
 
 app.get("/members/:id/loans", async (req, res) => {
   Sentry.addBreadcrumb({ message: `Fetch loans of member ${req.params.id}`, level: "info" });
-  Sentry.setTag("feature", "members");
 
   try {
     const member = await Member.findByPk(req.params.id, {
@@ -180,7 +174,7 @@ app.get("/members/:id/loans", async (req, res) => {
     if (!member) return res.status(404).json({ error: "Member not found" });
     res.json(member);
   } catch (err) {
-    handleError(res, err);
+    handleError(res, err, "members");
   }
 });
 
@@ -189,21 +183,19 @@ app.get("/members/:id/loans", async (req, res) => {
 // exist, and the unique index in init.sql stops two active loans for one book.
 app.post("/loans", async (req, res) => {
   Sentry.addBreadcrumb({ message: "Create loan", level: "info" });
-  Sentry.setTag("feature", "loans");
 
   try {
     const { member_id, book_id } = req.body ?? {};
     const loan = await Loan.create({ member_id, book_id });
     res.status(201).json(loan);
   } catch (err) {
-    handleError(res, err);
+    handleError(res, err, "loans");
   }
 });
 
 // Bonus: only the books that are not returned yet.
 app.get("/loans/active", async (req, res) => {
   Sentry.addBreadcrumb({ message: "Fetch active loans", level: "info" });
-  Sentry.setTag("feature", "loans");
 
   try {
     const loans = await Loan.findAll({
@@ -216,7 +208,7 @@ app.get("/loans/active", async (req, res) => {
     });
     res.json(loans);
   } catch (err) {
-    handleError(res, err);
+    handleError(res, err, "loans");
   }
 });
 
