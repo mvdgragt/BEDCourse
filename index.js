@@ -42,6 +42,7 @@ const handleError = (res, err) => {
   if (err.parent?.code?.startsWith("22")) {
     return res.status(400).json({ error: err.parent.message });
   }
+  Sentry.captureException(err);
   console.error(err);
   res.status(500).json({ error: "Something went wrong on the server" });
 };
@@ -212,7 +213,9 @@ app.use((err, req, res, next) => {
   if (err.status >= 400 && err.status < 500) {
     return res.status(err.status).json({ error: err.message });
   }
-  handleError(res, err);
+  // Sentry already has this error: its handler runs before this one.
+  console.error(err);
+  res.status(500).json({ error: "Something went wrong on the server" });
 });
 
 await testDatabaseConnection();
