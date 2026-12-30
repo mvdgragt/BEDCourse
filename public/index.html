@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Library</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+      form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      input, button { font: inherit; padding: 0.4rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Library</h1>
+    <form id="add-book">
+      <input name="title" aria-label="Title" placeholder="Title" />
+      <input name="genre" aria-label="Genre" placeholder="Genre, e.g. fantasy" />
+      <input name="publishedYear" type="number" aria-label="Year" placeholder="Year" />
+      <button>Add book</button>
+    </form>
+    <p id="message" role="status"></p>
+    <ul id="books"></ul>
+    <script src="script.js"></script>
+  </body>
+</html>
