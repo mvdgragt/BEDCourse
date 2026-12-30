@@ -65,3 +65,11 @@ export const canBorrow = (member: unknown): boolean => {
   const limit = membership === "premium" ? 5 : 2;
   return booksOnLoan < limit;
 };
+
+export const borrowWithLimit = (title: unknown, member: unknown): Loan => {
+  const validMember = MemberSchema.parse(member);
+  if (!canBorrow(validMember)) {
+    throw new Error("Borrowing limit reached");
+  }
+  return borrowBook(title, validMember.id);
+};
