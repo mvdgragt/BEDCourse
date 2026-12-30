@@ -192,11 +192,20 @@ app.get("/loans/active", async (req, res) => {
   }
 });
 
+// ---------- Sentry ----------
+
+app.get("/debug-sentry", (req, res) => {
+  throw new Error("My first Sentry error!");
+});
+
 // ---------- Errors outside the routes ----------
 
 app.use((req, res) => {
   res.status(404).json({ error: "Route not found" });
 });
+
+// After all the routes, but before our own error handler.
+Sentry.setupExpressErrorHandler(app);
 
 // express.json() ends up here when the body is not valid JSON.
 app.use((err, req, res, next) => {
