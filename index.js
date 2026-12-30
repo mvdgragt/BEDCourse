@@ -4,7 +4,7 @@ import express from "express";
 import { Op } from "sequelize";
 import { ZodError } from "zod";
 import { Author, Book, Loan, Member } from "./models/index.js";
-import { BookInputSchema } from "./schemas/book.js";
+import { BookInputSchema, IdSchema } from "./schemas/book.js";
 import sequelize from "./sequelize.js";
 import { reportError } from "./utils/reportError.js";
 
@@ -57,11 +57,10 @@ const handleError = (res, err, feature) => {
   res.status(500).json({ error: "Something went wrong on the server" });
 };
 
-// Runs before every route with :id in it. 2147483647 is the biggest INT in Postgres.
+// Runs before every route with :id in it, so /books/abc always gives a 400.
 app.param("id", (req, res, next, id) => {
-  if (!/^\d+$/.test(id) || Number(id) > 2147483647) {
-    return res.status(400).json({ error: "id must be a whole number" });
-  }
+  const result = IdSchema.safeParse(Number(id));
+  if (!result.success) return handleError(res, result.error);
   next();
 });
 
@@ -107,7 +106,9 @@ app.get("/books/:id", async (req, res) => {
     const book = await Book.findByPk(req.params.id, {
       include: { model: Author, attributes: ["name"] },
     });
-    res.json({ ...book?.toJSON(), title: book.title.toUpperCase() });
+    // A missing book is not a bug, so it gets a 404 and does not go to Sentry.
+    if (!book) return res.status(404).json({ error: "Book not found" });
+    res.json({ ...book.toJSON(), title: book.title.toUpperCase() });
   } catch (err) {
     handleError(res, err, "books");
   }
