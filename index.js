@@ -107,8 +107,7 @@ app.get("/books/:id", async (req, res) => {
     const book = await Book.findByPk(req.params.id, {
       include: { model: Author, attributes: ["name"] },
     });
-    if (!book) return res.status(404).json({ error: "Book not found" });
-    res.json(book);
+    res.json({ ...book?.toJSON(), title: book.title.toUpperCase() });
   } catch (err) {
     handleError(res, err, "books");
   }
