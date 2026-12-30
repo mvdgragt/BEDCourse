@@ -40,7 +40,9 @@ The rule is still important for my own error handler at the bottom of `index.js`
 Because `catch` stops the error. My route sends a 500 response itself, so for Express everything went fine and there is no error to pass on. That's why I have to call `captureException` myself.
 
 **Did Sentry show the failed requests as separate issues, or group them?**
-Sentry groups errors that have the same type and come from the same place in the code. They become one issue with a counter. That is useful because one broken database is one problem. I'd rather see "1 issue, 500 events" than 500 separate issues, and the counter shows me how serious it is.
+It grouped them. I called five different routes in development and one in production, and Sentry made **one issue with 6 events**. The errors all start in the same place, inside Sequelize, where it connects to the database. Sentry looks at that place in the code, not at the URL.
+
+That is useful because one broken database is one problem. I'd rather see "1 issue, 500 events" than 500 separate issues, and the counter shows me how serious it is. With the `feature` tag I can still see which parts of the app had the problem: 3 events for books, and 1 each for authors, members and loans.
 
 **Something I found:** at first only one of my routes showed up. Sentry has a filter called `Dedupe` that skips an error if it looks the same as the one before it. When the database is down, Sequelize gives the same error in every route. I turned the filter off in `instrument.js`.
 
