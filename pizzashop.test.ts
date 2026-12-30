@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { createPizza, orderPizza, sendOrder } from "./pizzashop";
+import { chargeCustomer, createPizza, orderPizza, sendOrder } from "./pizzashop";
 
 describe("Pizza Shop Unit Tests", () => {
   test("createPizza returns correct type and price", () => {
@@ -29,5 +29,27 @@ describe("Pizza Shop Unit Tests", () => {
 
   test("createPizza returns a vegetarian pizza for 110", () => {
     expect(createPizza("vegetarian")).toEqual({ type: "vegetarian", price: 110 });
+  });
+
+  test("chargeCustomer returns true for a valid order id and amount", () => {
+    expect(chargeCustomer(42, 100)).toBe(true);
+  });
+
+  test("chargeCustomer throws a clear message when the order id is undefined", () => {
+    expect(() => chargeCustomer(undefined, 100)).toThrow(
+      "Cannot charge the customer without a valid order ID!",
+    );
+  });
+
+  test("chargeCustomer throws when the order id is negative", () => {
+    expect(() => chargeCustomer(-1, 100)).toThrow();
+  });
+
+  test("chargeCustomer throws when the order id is not a whole number", () => {
+    expect(() => chargeCustomer(12.5, 100)).toThrow();
+  });
+
+  test("chargeCustomer throws when the amount is 0", () => {
+    expect(() => chargeCustomer(42, 0)).toThrow();
   });
 });
