@@ -29,6 +29,8 @@ export const MemberSchema = z.object({
   booksOnLoan: z.number().int().nonnegative(),
 });
 
+export const BookTitlesSchema = z.array(BookTitleSchema).min(1).max(3);
+
 // Types inferred from the schemas
 export type Book = z.infer<typeof BookSchema>;
 export type Loan = z.infer<typeof LoanSchema>;
@@ -76,4 +78,13 @@ export const borrowWithLimit = (title: unknown, member: unknown): Loan => {
     throw new Error("Borrowing limit reached");
   }
   return borrowBook(title, validMember.id);
+};
+
+export const borrowBooks = (titles: unknown, member: unknown): Loan[] => {
+  const validTitles = BookTitlesSchema.parse(titles);
+  const { id, membership, booksOnLoan } = MemberSchema.parse(member);
+  if (booksOnLoan + validTitles.length > borrowLimit(membership)) {
+    throw new Error("Borrowing limit reached");
+  }
+  return validTitles.map((title) => borrowBook(title, id));
 };
