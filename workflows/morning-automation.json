@@ -1,0 +1,106 @@
+{
+  "id": "w12auto",
+  "name": "Morning message (automation)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "name": "Every morning at 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "537f1f5a-344b-5311-9e6e-340b893cfe70"
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=56.05&longitude=12.69&current=temperature_2m,apparent_temperature,precipitation,wind_speed_10m&wind_speed_unit=ms&timezone=Europe/Stockholm",
+        "options": {}
+      },
+      "name": "Get weather",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "ae7aee29-7304-5289-85e5-b9f0900d7b17"
+    },
+    {
+      "parameters": {
+        "url": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=56.05&longitude=12.69&current=european_aqi,pm2_5,pm10&timezone=Europe/Stockholm",
+        "options": {}
+      },
+      "name": "Get air quality",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "1011806b-cc58-57ab-b763-46ab76f0f9b1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Fixed rules, no AI. The same weather always gives the same advice.\nconst weather = $('Get weather').first().json.current;\nconst air = $('Get air quality').first().json.current;\n\nconst temperature = weather.temperature_2m;\nconst wind = weather.wind_speed_10m; // metres per second\nconst rain = weather.precipitation; // mm\nconst aqi = air.european_aqi;\n\nlet advice = 'Good weather for a run.';\nif (aqi > 60) advice = 'The air is poor, so go to the gym.';\nelse if (temperature < -5 || wind > 12 || rain > 1) advice = 'Bad weather, so go to the gym.';\nelse if (rain === 0 && temperature > 5 && wind < 8) advice = 'Dry and calm, so take your bike.';\n\nconst message = `Good morning! It is ${temperature} degrees with ${wind} m/s wind and ${rain} mm rain. Air quality index: ${aqi}. ${advice}`;\n\nreturn [{ json: { message } }];\n"
+      },
+      "name": "Write message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "6c94376e-bd73-5406-bfcb-8f3fd7526e29"
+    }
+  ],
+  "connections": {
+    "Every morning at 07:00": {
+      "main": [
+        [
+          {
+            "node": "Get weather",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get weather": {
+      "main": [
+        [
+          {
+            "node": "Get air quality",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get air quality": {
+      "main": [
+        [
+          {
+            "node": "Write message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
