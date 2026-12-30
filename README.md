@@ -46,8 +46,10 @@ After this assignment you can:
 1. Install the Sentry SDK:
 
    ```bash
-   npm install @sentry/node
+   npm install @sentry/node@10
    ```
+
+   > Use version **10**. It works the way the video shows. Without `@10` you get version 11, which works differently: it catches Express errors by itself, so Exercise 3 gives another result. It also skips repeated errors, so in Exercise 4 you may only see your first route.
 
 2. Create `instrument.js` (or `instrument.ts`) and initialise Sentry. The DSN must come from your `.env` file, **not** be written in the code:
 
@@ -167,7 +169,7 @@ By now, every `catch` block probably looks almost the same: set a tag, send to S
 2. **Refactor:** replace the repeated code in every `catch` block with a call to `reportError(error, "items")`.
 3. Break the database connection once more, and check that Sentry still receives everything, with the right tags.
 
-**Question:** You now send each error to Sentry. What does each tool give you that the other doesn't?
+**Question:** Before this week, you could only print errors with `console.error`. Now you send them to Sentry. What does each tool give you that the other doesn't?
 
 ---
 
@@ -215,29 +217,27 @@ Your errors from testing on your own laptop shouldn't mix with errors from real 
 
 ### Exercise 9: Be the detective
 
-Add this route to your app. Change `item` and `name` to match your own Prisma model if needed.
+Replace your `GET /books/:id` route with this one. It shows the title in capital letters. Change `Book` and `title` if your own Sequelize model uses other names.
 
-```ts
-app.get("/items/:id", async (req, res) => {
+```js
+app.get("/books/:id", async (req, res) => {
   Sentry.addBreadcrumb({
-    message: `Fetch item ${req.params.id}`,
+    message: `Fetch book ${req.params.id}`,
     level: "info",
   });
 
   try {
-    const item = await prisma.item.findUnique({
-      where: { id: Number(req.params.id) },
-    });
+    const book = await Book.findByPk(req.params.id);
 
-    res.json({ ...item, name: item.name.toUpperCase() });
+    res.json({ id: book.id, title: book.title.toUpperCase() });
   } catch (error) {
-    reportError(error, "items");
+    reportError(error, "books");
     res.status(500).json({ error: "Something went wrong" });
   }
 });
 ```
 
-It works for every item that exists. Your job is to find out what happens otherwise, **using only Sentry**.
+It works for every book that exists. Your job is to find out what happens otherwise, **using only Sentry**.
 
 1. Call the route with an ID that exists. It works.
 2. Call it with an ID that doesn't exist, for example `999999`. You get a 500.
@@ -245,8 +245,8 @@ It works for every item that exists. Your job is to find out what happens otherw
    - which line broke
    - what the error message means
    - which ID caused it
-4. Fix the route. A missing item should return **404** with a clear message, not a 500. And since a missing item isn't a bug, it shouldn't go to Sentry either.
-5. Also call the route with `/items/abc`. What happens? Use what you learned in Exercise 7 to make it return a **400** instead.
+4. Fix the route. A missing book should return **404** with a clear message, not a 500. And since a missing book isn't a bug, it shouldn't go to Sentry either.
+5. Also call the route with `/books/abc`. What happens? Use what you learned in Exercise 7 to make it return a **400** instead.
 
    > **Hint:** `z.number().int().positive().parse(Number(req.params.id))` throws a `ZodError` when the ID isn't a positive whole number.
 
@@ -259,7 +259,7 @@ It works for every item that exists. Your job is to find out what happens otherw
 - **The fix:** what you changed, and why
 - **Prevention:** how could you have caught this bug before it reached Sentry? Think back to the last few weeks.
 
-> **Good to know:** your editor may show a warning under `item.name`, saying that `item` is possibly `null`. That warning is a clue! Like last week, TypeScript warned you while writing the code, but the code still ran. Sentry caught the error at runtime.
+> **Good to know:** if you use TypeScript, your editor may warn you that `book` is possibly `null`. That warning is a clue! TypeScript warns you while you write the code, but the code still runs. Sentry catches the error at runtime.
 
 ---
 
@@ -292,7 +292,7 @@ Push your `week11` branch with:
 - [ ] `.env.example` with `SENTRY_DSN=` and **no** real `.env` in the repository
 - [ ] `setupExpressErrorHandler` after all routes
 - [ ] `utils/reportError.js` used in every `catch` block
-- [ ] The Zod check from Exercise 7 and the fixed `/items/:id` route from Exercise 9
+- [ ] The Zod check from Exercise 7 and the fixed `/books/:id` route from Exercise 9
 - [ ] `ANSWERS.md` with every **Question:** answered, including the incident report
 - [ ] A `screenshots/` folder with the screenshots from Exercises 2, 4, 5 and 8
 - [ ] A commit history with small, clear steps
