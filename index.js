@@ -222,9 +222,12 @@ app.get("/loans/active", async (req, res) => {
 
 // ---------- Sentry ----------
 
-app.get("/debug-sentry", (req, res) => {
-  throw new Error("My first Sentry error!");
-});
+// Only for testing, so this route does not exist in production.
+if (process.env.NODE_ENV !== "production") {
+  app.get("/debug-sentry", (req, res) => {
+    throw new Error("My first Sentry error!");
+  });
+}
 
 // ---------- Errors outside the routes ----------
 
