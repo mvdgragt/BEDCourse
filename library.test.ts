@@ -1,5 +1,5 @@
 import { afterEach, describe, test, expect, vi } from "vitest";
-import { checkOutBook, findBook } from "./library";
+import { checkOutBook, findBook, registerLoan } from "./library";
 
 describe("findBook", () => {
   test("returns the book", () => {
@@ -67,5 +67,23 @@ describe("checkOutBook", () => {
 
   test("throws when copiesAvailable is missing", () => {
     expect(() => checkOutBook({ title: "dune" })).toThrow();
+  });
+});
+
+describe("registerLoan", () => {
+  test("returns the loan", () => {
+    expect(registerLoan(1234, "dune", 7)).toEqual({
+      loanId: 1234,
+      title: "dune",
+      memberId: 7,
+    });
+  });
+
+  test("throws when the member id is 0", () => {
+    expect(() => registerLoan(1234, "dune", 0)).toThrow();
+  });
+
+  test("throws when the title is not in the catalogue", () => {
+    expect(() => registerLoan(1234, "harry potter", 7)).toThrow();
   });
 });
