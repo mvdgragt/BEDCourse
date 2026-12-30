@@ -1,5 +1,11 @@
 import { afterEach, describe, test, expect, vi } from "vitest";
-import { canBorrow, checkOutBook, findBook, registerLoan } from "./library";
+import {
+  borrowLimit,
+  canBorrow,
+  checkOutBook,
+  findBook,
+  registerLoan,
+} from "./library";
 
 describe("findBook", () => {
   test("returns the book", () => {
@@ -110,5 +116,15 @@ describe("canBorrow", () => {
 
   test("throws when the name is empty", () => {
     expect(() => canBorrow({ ...basicMember, name: "" })).toThrow();
+  });
+});
+
+describe("borrowLimit", () => {
+  test("is 2 for basic members", () => {
+    expect(borrowLimit("basic")).toBe(2);
+  });
+
+  test("is 5 for premium members", () => {
+    expect(borrowLimit("premium")).toBe(5);
   });
 });
