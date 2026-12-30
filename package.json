@@ -12,6 +12,8 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.12",
+    "typescript": "^7.1.2",
     "vitest": "^4.1.12"
   },
   "dependencies": {
