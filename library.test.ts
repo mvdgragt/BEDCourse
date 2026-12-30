@@ -1,5 +1,5 @@
 import { afterEach, describe, test, expect, vi } from "vitest";
-import { checkOutBook, findBook, registerLoan } from "./library";
+import { canBorrow, checkOutBook, findBook, registerLoan } from "./library";
 
 describe("findBook", () => {
   test("returns the book", () => {
@@ -85,5 +85,30 @@ describe("registerLoan", () => {
 
   test("throws when the title is not in the catalogue", () => {
     expect(() => registerLoan(1234, "harry potter", 7)).toThrow();
+  });
+});
+
+describe("canBorrow", () => {
+  const basicMember = { id: 7, name: "Tom", membership: "basic", booksOnLoan: 0 };
+  const premiumMember = { id: 8, name: "Sara", membership: "premium", booksOnLoan: 0 };
+
+  test("a basic member with 1 book can borrow", () => {
+    expect(canBorrow({ ...basicMember, booksOnLoan: 1 })).toBe(true);
+  });
+
+  test("a basic member with 2 books can't borrow", () => {
+    expect(canBorrow({ ...basicMember, booksOnLoan: 2 })).toBe(false);
+  });
+
+  test("a premium member with 4 books can borrow", () => {
+    expect(canBorrow({ ...premiumMember, booksOnLoan: 4 })).toBe(true);
+  });
+
+  test("a premium member with 5 books can't borrow", () => {
+    expect(canBorrow({ ...premiumMember, booksOnLoan: 5 })).toBe(false);
+  });
+
+  test("throws when the name is empty", () => {
+    expect(() => canBorrow({ ...basicMember, name: "" })).toThrow();
   });
 });
