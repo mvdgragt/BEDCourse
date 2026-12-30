@@ -1,3 +1,5 @@
+import "./instrument.js"; // must be the first import
+import * as Sentry from "@sentry/node";
 import express from "express";
 import { Op } from "sequelize";
 import { Author, Book, Loan, Member } from "./models/index.js";
