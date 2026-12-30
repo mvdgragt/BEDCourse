@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { borrowBook, borrowWithLimit } from "./library";
+import { borrowBook, borrowBooks, borrowWithLimit } from "./library";
 
 const basicMember = { id: 7, name: "Tom", membership: "basic", booksOnLoan: 0 };
 const premiumMember = { id: 8, name: "Sara", membership: "premium", booksOnLoan: 0 };
@@ -46,5 +46,40 @@ describe("borrowWithLimit", () => {
     expect(() =>
       borrowWithLimit("foundation", { ...premiumMember, booksOnLoan: 2 }),
     ).toThrow("No copies available");
+  });
+});
+
+describe("borrowBooks", () => {
+  test("a premium member can borrow two books at once", () => {
+    const loans = borrowBooks(["dune", "neuromancer"], premiumMember);
+
+    expect(loans).toHaveLength(2);
+  });
+
+  test("returns the loans in the same order as the titles", () => {
+    const loans = borrowBooks(["dune", "neuromancer"], premiumMember);
+
+    expect(loans[0]?.title).toBe("dune");
+    expect(loans[1]?.title).toBe("neuromancer");
+  });
+
+  test("a basic member can borrow exactly up to the limit", () => {
+    expect(borrowBooks(["dune", "neuromancer"], basicMember)).toHaveLength(2);
+  });
+
+  test("throws for an empty array", () => {
+    expect(() => borrowBooks([], premiumMember)).toThrow();
+  });
+
+  test("throws for four titles", () => {
+    const titles = ["dune", "dune", "dune", "neuromancer"];
+
+    expect(() => borrowBooks(titles, premiumMember)).toThrow();
+  });
+
+  test("a basic member with 1 book can't borrow two more", () => {
+    expect(() =>
+      borrowBooks(["dune", "neuromancer"], { ...basicMember, booksOnLoan: 1 }),
+    ).toThrow("Borrowing limit reached");
   });
 });
