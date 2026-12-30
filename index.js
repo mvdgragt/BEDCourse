@@ -2,7 +2,9 @@ import "./instrument.js"; // must be the first import
 import * as Sentry from "@sentry/node";
 import express from "express";
 import { Op } from "sequelize";
+import { ZodError } from "zod";
 import { Author, Book, Loan, Member } from "./models/index.js";
+import { BookInputSchema } from "./schemas/book.js";
 import sequelize from "./sequelize.js";
 import { reportError } from "./utils/reportError.js";
 
@@ -22,6 +24,13 @@ async function testDatabaseConnection() {
 
 // Every catch block uses this, so the same mistake always gives the same status code.
 const handleError = (res, err, feature) => {
+  // The user sent bad input. Not a bug, so it does not go to Sentry.
+  if (err instanceof ZodError) {
+    const messages = err.issues.map(({ path, message }) =>
+      path.length > 0 ? `${path.join(".")}: ${message}` : message,
+    );
+    return res.status(400).json({ error: messages.join(", ") });
+  }
   // A unique rule in Postgres said no.
   if (err.name === "SequelizeUniqueConstraintError") {
     const message =
@@ -109,8 +118,7 @@ app.post("/books", async (req, res) => {
   Sentry.addBreadcrumb({ message: "Create book", level: "info" });
 
   try {
-    const { title, genre, published_year, author_id } = req.body ?? {};
-    const book = await Book.create({ title, genre, published_year, author_id });
+    const book = await Book.create(BookInputSchema.parse(req.body));
     res.status(201).json(book);
   } catch (err) {
     handleError(res, err, "books");
