@@ -1,0 +1,158 @@
+{
+  "id": "w12lib",
+  "name": "Library agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "6f515b21-5557-54f2-b4e4-6f542559d44c",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "0e7972d2-3e0a-5e18-877e-8c8a28d2021f"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a library assistant. Help visitors with questions about the books. Staff can also add books."
+        }
+      },
+      "id": "f0651cb1-7be9-559f-8fd0-e4943d682e4c",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openrouter/free",
+        "options": {}
+      },
+      "id": "abc6d2f7-ab32-535f-aac3-338a6909e9ef",
+      "name": "OpenRouter Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        0,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 5
+      },
+      "id": "0a565974-9caa-5187-b497-296d19326cc5",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        180,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Gets all books in the library, with id, title, genre, published_year and author. The book with the highest id was added last. Use this for every question about the books.",
+        "url": "http://host.docker.internal:3000/books",
+        "options": {}
+      },
+      "id": "84d1b29f-6fa0-5cc7-b815-d804c418804c",
+      "name": "Get all books",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        360,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Adds one new book to the library. Use this only when the user clearly asks to add a book.",
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/books",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ title: $fromAI('title', 'Title of the book', 'string'), genre: $fromAI('genre', 'Genre of the book, or null if the user did not say', 'string', null), published_year: $fromAI('published_year', 'Year the book was published, or null if the user did not say', 'number', null) }) }}",
+        "options": {}
+      },
+      "id": "a101529c-9d7c-52e7-aee5-2ba25e52017b",
+      "name": "Add a book",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        540,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get all books": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add a book": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
