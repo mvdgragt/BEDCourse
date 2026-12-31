@@ -88,5 +88,3 @@ export const borrowBooks = (titles: unknown, member: unknown): Loan[] => {
   }
   return validTitles.map((title) => borrowBook(title, id));
 };
-
-const copies: number = "three";
