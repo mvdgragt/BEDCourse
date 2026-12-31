@@ -12,11 +12,13 @@ Answer every **Question:** in `ANSWERS.md`, and put screenshots in `screenshots/
 
 ## Easy
 
-**Exercise 1: Your first workflow.** In the **Actions** tab, open the **Node.js** template and copy its content, but don't commit from the browser, unlike what I showed in the video. Save it locally as `.github/workflows/ci.yml` and rename it to `CI`. Remove the `npm run build --if-present` line if you like. In the on section, change both [ "main" ] to [ "week12/ci" ]. Push the branch and watch the run in the Actions tab.
+**Exercise 1: Your first workflow.** In the **Actions** tab, open the **Node.js** template and copy its content, but don't commit from the browser, unlike what I showed in the video. Save it locally as `.github/workflows/ci.yml` and rename it to `CI`. Remove the `npm run build --if-present` line if you like. Push the branch and look in the Actions tab: nothing happens. Now change both `[ "main" ]` to `[ "week12/ci" ]` in the `on` section, push again, and watch the run.
 
-**Question:** What do `on`, `runs-on`, `strategy.matrix` and `steps` do? Why did nothing happen when you only pushed the branch?
+Is your first run red on Node 18? That's expected: newer versions of Vitest don't work on Node 18. Read the error in the log, remove `18.x` from the matrix, and push again.
 
-**Exercise 2: Read the report.** Click **Details** on the checks. How many jobs ran, and why? Find your pizza and library test names in the `npm test` step. Take a screenshot of the green checks.
+**Question:** What do `on`, `runs-on`, `strategy.matrix` and `steps` do? Why did nothing happen after your first push, when the file still said `main`?
+
+**Exercise 2: Read the report.** Click **Details** on the checks. How many jobs ran, and why? Find your pizza and library test files in the `npm test` step. (Vitest only shows the name of every test with `vitest run --reporter=verbose`.) Take a screenshot of the green checks.
 
 **Question:** Why can a test pass on your laptop but fail in CI? Think of why the video's first run failed.
 
@@ -30,9 +32,27 @@ From now on, make one branch from `week12/ci` per exercise and merge it through 
 
 **Exercise 4: Check types in CI.** Vitest only runs your code; it doesn't check types. That's why the red line under `menu[pizzaType]` in Week 10, Exercise 1 didn't stop your tests. Let CI check the types too:
 
-1. Add the script `"typecheck": "tsc --noEmit"` to `package.json`. Run `npm run typecheck` on your own machine and fix any errors it finds.
-2. In `ci.yml`, add the step `- run: npm run typecheck` between `npm ci` and `npm test`.
-3. Test it: add `const copies: number = "three";` to `library.ts` and push. CI goes red at the type check step. Take a screenshot, remove the line and push again.
+1. Install TypeScript if it is not in your `package.json` yet: `npm install -D typescript`.
+2. Do you have a `tsconfig.json`? Without it, `tsc --noEmit` only shows its help text and fails. If you don't have one, create it in the root of your project:
+
+   ```json
+   {
+     "compilerOptions": {
+       "target": "es2023",
+       "module": "esnext",
+       "moduleResolution": "bundler",
+       "strict": true,
+       "skipLibCheck": true,
+       "noEmit": true
+     },
+     "include": ["*.ts"]
+   }
+   ```
+
+   Then add the script `"typecheck": "tsc --noEmit"` to `package.json`. Run `npm run typecheck` on your own machine and fix any errors it finds.
+
+3. In `ci.yml`, add the step `- run: npm run typecheck` between `npm ci` and `npm test`.
+4. Test it: add `const copies: number = "three";` to `library.ts` and push. CI goes red at the type check step. Take a screenshot, remove the line and push again.
 
 **Question:** Would this step have caught the _possibly null_ bug from Week 11, Exercise 9?
 
@@ -68,9 +88,9 @@ jobs:
 
 **Question:** Which bug was the most dangerous, and why?
 
-**Exercise 8: Coverage in CI.** Set an 80% threshold in `vitest.config.ts` (`test.coverage.thresholds`), run `npm run test:coverage` in CI, and upload the `coverage/` folder with `actions/upload-artifact` from one Node version only. Delete a test for an error path and check that CI goes red.
+**Exercise 8: Coverage in CI.** Set an 80% threshold in `vitest.config.ts` (`test.coverage.thresholds`), run `npm run test:coverage` in CI, and upload the `coverage/` folder with `actions/upload-artifact` from one Node version only. Then delete a test for an error path, for example the test that `findLoan` throws for an unknown loan, and push. CI probably stays **green**, because your other files hide the missing test. Add `perFile: true` to `thresholds`, push again, and check that CI goes red now. Put the test back.
 
-**Question:** Would a 100% threshold be a good idea? Use your Week 10 coverage answer.
+**Question:** Why did CI stay green without `perFile`? Would a 100% threshold be a good idea? Use your Week 10 coverage answer.
 
 **Exercise 9: CI for your Sentry API.** In your Week 11 API, create the branch `week12/api-ci`. Move the _is this a ZodError?_ check into `shouldReport(error)`, and unit test it. Test `reportError` too, with `vi.mock("@sentry/node")` so nothing reaches the real Sentry. Add the same workflow with `env: NODE_ENV: test`. Remember: CI has no `.env` and no database.
 
