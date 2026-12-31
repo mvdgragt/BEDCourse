@@ -1,7 +1,6 @@
 const dbPassword = "secret123";
 
 export function countByGenre(books) {
-  const unusedTotal = books.length;
   const counts = {};
   for (const book of books) {
     const genre = book.genre ? book.genre : "unknown";
