@@ -114,12 +114,16 @@ CI uses `npm ci` because every run must test the same versions. Otherwise CI can
 
 ## Exercise 6: Protect the branch
 
+Screenshot: [ex6-blocked-merge.png](screenshots/ex6-blocked-merge.png)
+
 I protected `week12/ci-homework`: it needs a pull request, and all three jobs must be green. The rule is also for me as the owner. My repository is public, so GitHub enforces the rule.
 
 I opened [pull request 7](https://github.com/mvdgragt/BEDCourse/pull/7) with a failing test and tried two things:
 
 - **Merge it:** "Pull request #7 is not mergeable: the base branch policy prohibits the merge."
 - **Push directly to the branch:** "Protected branch update failed", and the push was rejected.
+
+On the page, the **Merge pull request** button is grey, and all three checks have the label **Required**. GitHub does not write "merging is blocked" anywhere. Only Node 26 really failed. The other two jobs were cancelled because of that, but a cancelled check also blocks the merge.
 
 The status badge is at the top of `README.md`.
 
