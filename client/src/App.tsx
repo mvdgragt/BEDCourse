@@ -65,6 +65,13 @@ function App() {
     setAuthorId("");
   };
 
+  const handleDelete = async (book: Book) => {
+    if (!window.confirm(`Are you sure you want to delete "${book.title}"?`)) return;
+    await axios.delete(`http://localhost:3000/books/${book.id}`);
+    setBooks(books.filter(({ id }) => id !== book.id));
+    setTotal(total - 1);
+  };
+
   return (
     <>
       <h1>Library</h1>
@@ -114,7 +121,10 @@ function App() {
         <ul>
           {books.map((book) => (
             <li key={book.id}>
-              {book.title} by {book.Author?.name} ({book.published_year})
+              {book.title} by {book.Author?.name} ({book.published_year}){" "}
+              <button type="button" onClick={() => handleDelete(book)}>
+                Delete
+              </button>
             </li>
           ))}
         </ul>
