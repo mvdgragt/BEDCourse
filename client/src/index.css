@@ -28,3 +28,12 @@ button {
   color: #b42318;
   font-size: 0.9rem;
 }
+
+li {
+  margin-bottom: 0.5rem;
+}
+
+.buttons {
+  display: flex;
+  gap: 0.5rem;
+}

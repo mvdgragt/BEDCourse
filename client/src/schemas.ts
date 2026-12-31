@@ -14,4 +14,5 @@ export const bookFormSchema = z.object({
   author_id: z.coerce.number().int().positive("Choose an author"),
 });
 
-export type BookFieldErrors = Partial<Record<keyof z.infer<typeof bookFormSchema>, string[]>>;
+export type BookInput = z.infer<typeof bookFormSchema>;
+export type BookFieldErrors = Partial<Record<keyof BookInput, string[]>>;
