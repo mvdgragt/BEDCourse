@@ -5,9 +5,9 @@ name: CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "week12/ci-homework" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "week12/ci-homework" ]
 
 jobs:
   build:
