@@ -13,7 +13,7 @@ My "main" branch for this homework is `week12/ci-homework`. The code comes from 
 - **`strategy.matrix`** makes one job for each value in the list. With two Node versions I get two jobs, and they run at the same time.
 - **`steps`** are the things that one job does, from top to bottom. If a step fails, the job stops and is red.
 
-**Question: Why did nothing happen when you only pushed the branch?**
+**Question: Why did nothing happen after your first push, when the file still said `main`?**
 
 Because the template only listens to `main`. I first pushed the template with `[ "main" ]`, and there was no run at all. Then I changed it to my own branch name and pushed again, and the run started immediately. There was no error message the first time, so a wrong branch name is easy to miss.
 
@@ -165,11 +165,15 @@ I set the threshold to 80%, and the job for Node 24 uploads the `coverage/` fold
 | The same, with `perFile: true` | 92.85% | 50% | **Red** |
 | Test put back | 100% | 100% | Green |
 
-CI did **not** go red at first. The other files have so much coverage that one missing test does not matter for the total. With `perFile: true`, every file must reach 80%, and then CI found it:
+With `perFile: true`, CI found the missing test:
 
 ```
 ERROR: Coverage for branches (50%) does not meet global threshold (80%) for returns.ts
 ```
+
+**Question: Why did CI stay green without `perFile`?**
+
+Without `perFile`, Vitest looks at the total of all files together. The other files have so much coverage that one missing test does not matter: the total was still 92.85%, and that is more than 80%. With `perFile: true`, every file must reach 80% by itself. `returns.ts` had only 50%, so it could not hide any more.
 
 **Question: Would a 100% threshold be a good idea?**
 
