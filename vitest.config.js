@@ -6,5 +6,12 @@ export default defineConfig({
     restoreMocks: true,
     // Tests must never send errors to the real Sentry project.
     env: { SENTRY_DSN: "" },
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "lcov"],
+      // Also show files that no test imports.
+      include: ["**/*.js"],
+      exclude: ["coverage/**", "tests/**", "vitest.config.js"],
+    },
   },
 });

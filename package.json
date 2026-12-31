@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --watch index.js",
     "start": "node index.js",
-    "sonar": "dotenv -- sonar",
+    "sonar": "npm run test:coverage && dotenv -- sonar",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
