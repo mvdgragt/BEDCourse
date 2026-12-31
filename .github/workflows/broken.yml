@@ -1,7 +1,7 @@
 name: Broken CI
 on:
   pull_request:
-    branches: ["master"]
+    branches: ["week12/ci-homework"]
 jobs:
   test:
     runs-on: ubuntu-latest
