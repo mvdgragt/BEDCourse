@@ -23,3 +23,8 @@ button {
   font: inherit;
   padding: 0.35rem 0.5rem;
 }
+
+.error {
+  color: #b42318;
+  font-size: 0.9rem;
+}

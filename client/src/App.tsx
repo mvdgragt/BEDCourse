@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import axios from "axios";
+import { z } from "zod";
+import { bookFormSchema } from "./schemas";
+import type { BookFieldErrors } from "./schemas";
 
 type Book = {
   id: number;
@@ -22,6 +25,7 @@ function App() {
   const [genre, setGenre] = useState("");
   const [publishedYear, setPublishedYear] = useState("");
   const [authorId, setAuthorId] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<BookFieldErrors>({});
 
   const fetchBooks = async () => {
     const response = await axios.get("http://localhost:3000/books");
@@ -41,12 +45,19 @@ function App() {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    await axios.post("http://localhost:3000/books", {
+    const result = bookFormSchema.safeParse({
       title,
       genre,
-      published_year: Number(publishedYear),
-      author_id: Number(authorId),
+      published_year: publishedYear,
+      author_id: authorId,
     });
+    if (!result.success) {
+      setFieldErrors(z.flattenError(result.error).fieldErrors);
+      return;
+    }
+    setFieldErrors({});
+
+    await axios.post("http://localhost:3000/books", result.data);
     await fetchBooks();
     setTitle("");
     setGenre("");
@@ -64,10 +75,12 @@ function App() {
           <label>
             Title
             <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} />
+            {fieldErrors.title && <span className="error">{fieldErrors.title[0]}</span>}
           </label>
           <label>
             Genre
             <input name="genre" value={genre} onChange={(e) => setGenre(e.target.value)} />
+            {fieldErrors.genre && <span className="error">{fieldErrors.genre[0]}</span>}
           </label>
           <label>
             Published year
@@ -77,6 +90,7 @@ function App() {
               value={publishedYear}
               onChange={(e) => setPublishedYear(e.target.value)}
             />
+            {fieldErrors.published_year && <span className="error">{fieldErrors.published_year[0]}</span>}
           </label>
           <label>
             Author
@@ -88,6 +102,7 @@ function App() {
                 </option>
               ))}
             </select>
+            {fieldErrors.author_id && <span className="error">{fieldErrors.author_id[0]}</span>}
           </label>
           <button type="submit">Add book</button>
         </form>
