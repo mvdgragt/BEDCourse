@@ -28,4 +28,11 @@ jobs:
         cache: 'npm'
     - run: npm ci
     - run: npm run typecheck
-    - run: npm test
+    - run: npm run test:coverage
+    # One report is enough. Upload it also when the tests fail, because then I need it most.
+    - name: Upload the coverage report
+      if: ${{ !cancelled() && matrix.node-version == '24.x' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: coverage
+        path: coverage/
