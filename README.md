@@ -1,5 +1,7 @@
 # Week 12 – Continuous Integration with GitHub Actions
 
+[![CI](https://github.com/mvdgragt/BEDCourse/actions/workflows/ci.yml/badge.svg?branch=week12/ci-homework)](https://github.com/mvdgragt/BEDCourse/actions/workflows/ci.yml?query=branch%3Aweek12%2Fci-homework)
+
 **Video:** [Run Your Tests Automatically with GitHub Actions](https://youtu.be/Id1_28Wbmog)
 
 Your Week 10 tests only help if someone runs them. This week GitHub Actions runs `npm test` for you on every pull request. The video is a little older and used Jest but now we use Vitest, but the steps are the same.
