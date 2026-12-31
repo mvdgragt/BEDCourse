@@ -159,9 +159,11 @@ After I fixed everything, both tools worked again.
 
 **Asking an AI for help (step 4)**
 
-I changed the path to `/v1/air-qualty`. The tool failed with "The resource you are requesting could not be found – Not Found", a **404** with the body `{"error":true,"reason":"Not Found"}`. I gave that full error and the broken URL to an AI and asked what was wrong. It found it at once: a 404 means the server was reached but that exact path does not exist, so it pointed straight at the typo in `air-qualty` and said to change it back to `/v1/air-quality`. That was right, and the tool returned live data again after I fixed it.
+> **Not finished.** I did not paste the error into a separate AI chat, so I can't say if an AI finds the mistake.
 
-Interesting: my own agent, inside the workflow, got the same error but guessed wrong. It told the user the data source "isn't available right now" and offered to try again. It repeated the "could not be found" text but never worked out that the URL was the problem. The AI helped most when I gave it the error on its own, out of the agent's role.
+What I did test: I changed the path to `/v1/air-qualty` again. The tool failed with "The resource you are requesting could not be found", a **404** with the body `{"error":true,"reason":"Not Found"}`. The server was reached, but that path does not exist. After I changed it back to `/v1/air-quality`, the tool returned live data again.
+
+My own agent got the same error, but it did not find the cause. It said that the data source "isn't available right now" and offered to try again. Nothing in its answer shows that it knew the URL was wrong.
 
 **Question: Why is an error that does not stop the workflow more dangerous?**
 
