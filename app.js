@@ -1,10 +1,10 @@
 import * as Sentry from "@sentry/node";
 import express from "express";
 import { Op } from "sequelize";
-import { ZodError } from "zod";
 import { Author, Book, Loan, Member } from "./models/index.js";
 import { BookInputSchema, IdSchema } from "./schemas/book.js";
 import { reportError } from "./utils/reportError.js";
+import { shouldReport } from "./utils/shouldReport.js";
 
 const app = express();
 
@@ -16,7 +16,7 @@ app.use(express.json());
 // Every catch block uses this, so the same mistake always gives the same status code.
 const handleError = (res, err, feature) => {
   // The user sent bad input. Not a bug, so it does not go to Sentry.
-  if (err instanceof ZodError) {
+  if (!shouldReport(err)) {
     const messages = err.issues.map(({ path, message }) =>
       path.length > 0 ? `${path.join(".")}: ${message}` : message,
     );
