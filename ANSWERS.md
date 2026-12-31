@@ -28,11 +28,13 @@ SonarQube needs Java, a database and a search engine. With Docker I get all of t
 
 Screenshot: [ex2-first-scan-overview.png](screenshots/ex2-first-scan-overview.png). I took it later, from a second project where I scanned the same first commit again.
 
-**Question: Did your project pass or fail the quality gate? How many issues did SonarQube find?**
+**Question: Did your project pass or fail the quality gate? How many issues did SonarQube find with the default profile, and how many with Sonar way comprehensive?**
 
-It **passed**. The first scan found **0 issues** in 323 lines of code, and I did not trust that. So I scanned a small file with mistakes that I made on purpose, and SonarQube missed most of them too.
+It **passed** both times. The default profile found **0 issues**, and Sonar way comprehensive found **2**.
 
-The reason was the **quality profile**, the list of rules that are switched on. The default profile in this version is "Sonar way core", with 200 JavaScript rules. Rules like "Prefer top-level await" and "unused variable" are not in it. I changed my project to **"Sonar way comprehensive"**, with 425 rules, and scanned the same code again. Then it found **2 issues**, and the gate still passed.
+I did not trust the 0 issues in 323 lines of code. So I scanned a small file with mistakes that I made on purpose, and SonarQube missed most of them too.
+
+The reason was the **quality profile**, the list of rules that are switched on. The default profile in this version is "Sonar way core", with 200 JavaScript rules. Rules like "Prefer top-level await" and "unused variable" are not in it. I changed my project to **"Sonar way comprehensive"**, with 425 rules, and scanned the same code again. Then it found the 2 issues.
 
 The gate passed because it only looks at new code, and a first scan has no new code yet. All the numbers below use the comprehensive profile.
 
@@ -175,12 +177,16 @@ I added `utils/genreStats.js` with a fake password, an unused variable and funct
 
 Two things surprised me:
 
-1. **The password was not found.** SonarQube did not report `const dbPassword = "secret123"`. I tried other values in a separate test project. `password = "secret123"` was not reported either, but a password that looked real was, and so was a real-looking password inside a database URL. It seems that the rule skips simple values that look like an example.
+1. **The password was not found.** I used `const dbPassword = "secret123"`, and SonarQube did not report it.
 2. **The coverage condition did not fail.** My new file had 0%, but the coverage of all new code together was still 83.1%.
 
-So after I removed only the unused variable, the gate was **green again, with the password still in the code and no tests for the file**. I fixed those too, each in its own commit: I removed the password and wrote three tests. At the end the coverage on new code was 94.9%.
+I fixed everything in three commits: I removed the unused variable, removed the password, and wrote three tests. At the end the gate passed, and the coverage on new code was 94.9%.
 
-A green gate does not mean that the code is safe. It means that the tool did not find anything.
+**Question: Change the password to `"secret123"` and scan again before you fix it. Does SonarQube still find it? What does that tell you about a green quality gate?**
+
+No. My project had `"secret123"` from the start, and SonarQube never reported it. In a separate test project I compared it with a password that looks real, `"Xk9vQ2mLw7Rt"`. SonarQube did report that one, also inside a database URL. It seems that the rule skips simple values that look like an example.
+
+After I removed only the unused variable, the gate was **green, with the password still in the code and no tests for the file**. So a green gate does not mean that the code is safe. It means that the tool did not find anything. But `secret123` can be a real password too, so a human must still read the code.
 
 **Question: Why does the quality gate focus on new code, and not on all the code in the project?**
 
@@ -196,7 +202,7 @@ To stop a merge. The scan runs automatically on every pull request, and if the g
 
 **Security hotspots:** there were **0** in every scan, so I had nothing to review. This version of SonarQube also shows hotspots as "Deprecated". The `X-Powered-By` problem came as a normal security issue.
 
-**Accept:** in my project I fixed every issue, so there was nothing left to accept. To practise, I used the second project with my first commit. There I marked the `String.raw` issue as **Accept**, with this comment:
+**Accept:** in my project I fixed every issue, so there was nothing left to accept. I could have accepted the `String.raw` issue, because it was not a bug. To practise, I used the second project with my first commit. There I marked the `String.raw` issue as **Accept**, with this comment:
 
 > Accepted: this string has only one escaped backslash and a comment above it explains what it does. The code works and is tested, so this is a matter of taste.
 
@@ -221,7 +227,7 @@ The Sentry fix. I did not only remove a line because a tool told me to. I checke
 - `index.js` and `instrument.js` have 0% coverage. I would leave them. They only start the app, and I notice immediately if they don't work.
 - My tests use a fake database, so they don't check the real SQL or the rules in Postgres. I would fix that next, with a few tests on a separate test database. SonarQube does not tell me about this: the coverage looks good.
 
-**Question: You marked an issue as Accept or False positive. What could go wrong if a team does that too often?**
+**Question: What could go wrong if a team marks issues as Accept or False positive too often?**
 
 It becomes the easy way to get a green gate. The issues disappear from the list, but the problems are still in the code. New people think that everything is fine. One day somebody also accepts a real security problem, because clicking "Accept" has become a habit. That's why you should always write a reason, and let a colleague look at it.
 
