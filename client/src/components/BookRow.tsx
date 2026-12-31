@@ -1,17 +1,18 @@
-import type { BookInput } from "../schemas";
+import type { BookInput, SaveResult } from "../schemas";
 import type { Author, Book } from "../types";
 import { BookForm } from "./BookForm";
 
 type Props = {
   book: Book;
   authors: Author[];
+  busy: boolean;
   isEditing: boolean;
   onEdit: (id: number | null) => void;
-  onSave: (id: number, input: BookInput) => Promise<void>;
+  onSave: (id: number, input: BookInput) => Promise<SaveResult>;
   onDelete: (book: Book) => void;
 };
 
-export function BookRow({ book, authors, isEditing, onEdit, onSave, onDelete }: Props) {
+export function BookRow({ book, authors, busy, isEditing, onEdit, onSave, onDelete }: Props) {
   if (isEditing) {
     return (
       <li>
@@ -19,6 +20,7 @@ export function BookRow({ book, authors, isEditing, onEdit, onSave, onDelete }: 
           authors={authors}
           book={book}
           submitLabel="Save"
+          busy={busy}
           onSave={(input) => onSave(book.id, input)}
           onCancel={() => onEdit(null)}
         />
@@ -30,10 +32,10 @@ export function BookRow({ book, authors, isEditing, onEdit, onSave, onDelete }: 
     <li>
       {book.title} by {book.Author?.name ?? "unknown author"} ({book.published_year ?? "unknown year"}
       ){" "}
-      <button type="button" onClick={() => onEdit(book.id)}>
+      <button type="button" onClick={() => onEdit(book.id)} disabled={busy}>
         Edit
       </button>{" "}
-      <button type="button" onClick={() => onDelete(book)}>
+      <button type="button" onClick={() => onDelete(book)} disabled={busy}>
         Delete
       </button>
     </li>

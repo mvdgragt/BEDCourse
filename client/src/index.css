@@ -37,3 +37,13 @@ li {
   display: flex;
   gap: 0.5rem;
 }
+
+/* Stays in view, because the button you clicked can be far down the list. */
+.page-error {
+  position: sticky;
+  top: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #fef3f2;
+  border: 1px solid #b42318;
+  color: #b42318;
+}

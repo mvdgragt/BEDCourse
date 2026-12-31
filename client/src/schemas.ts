@@ -17,6 +17,9 @@ export const bookFormSchema = z.object({
 export type BookInput = z.infer<typeof bookFormSchema>;
 export type BookFieldErrors = Partial<Record<keyof BookInput, string[]>>;
 
+// What a form gets back after saving, so it can show the messages next to its fields.
+export type SaveResult = { ok: boolean; fieldErrors?: BookFieldErrors };
+
 // What the API sends back. The columns in the database may be empty, so some fields can be null.
 export const bookResponseSchema = z.object({
   id: z.number(),
