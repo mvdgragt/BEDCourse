@@ -1,5 +1,3 @@
-const dbPassword = "secret123";
-
 export function countByGenre(books) {
   const counts = {};
   for (const book of books) {
@@ -20,8 +18,4 @@ export function mostPopularGenre(books) {
     return null;
   }
   return sorted[0][0];
-}
-
-export function connectionString() {
-  return `postgres://librarian:${dbPassword}@localhost:5432/library`;
 }
