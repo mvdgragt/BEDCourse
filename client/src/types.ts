@@ -4,3 +4,5 @@ import type { authorResponseSchema, bookResponseSchema, booksResponseSchema } fr
 export type Book = z.infer<typeof bookResponseSchema>;
 export type BooksResponse = z.infer<typeof booksResponseSchema>;
 export type Author = z.infer<typeof authorResponseSchema>;
+
+export type Filters = { search: string; genre: string; sort: string };

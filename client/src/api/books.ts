@@ -1,10 +1,12 @@
 import { bookResponseSchema, booksResponseSchema } from "../schemas";
 import type { BookInput } from "../schemas";
-import type { Book, BooksResponse } from "../types";
+import type { Book, BooksResponse, Filters } from "../types";
 import { api } from "./client";
 
-export const getBooks = async (): Promise<BooksResponse> => {
-  const response = await api.get("/books");
+const LIMIT = 5;
+
+export const getBooks = async (filters: Filters, page: number): Promise<BooksResponse> => {
+  const response = await api.get("/books", { params: { ...filters, page, limit: LIMIT } });
   return booksResponseSchema.parse(response.data);
 };
 

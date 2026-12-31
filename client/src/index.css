@@ -33,8 +33,15 @@ li {
   margin-bottom: 0.5rem;
 }
 
+.filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 0.75rem;
+}
+
 .buttons {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
 }
 

@@ -39,3 +39,5 @@ export const booksResponseSchema = z.object({
 });
 
 export const authorResponseSchema = z.object({ id: z.number(), name: z.string() });
+
+export const statsResponseSchema = z.object({ genres: z.record(z.string(), z.number()) });
