@@ -91,11 +91,15 @@ After this assignment you can:
    npx @sonar/scan -Dsonar.host.url=http://localhost:9000 -Dsonar.token=YOUR_TOKEN -Dsonar.projectKey=items-project
    ```
 
-4. Open your project in SonarQube. Take a screenshot of the **Overview** page.
+4. Open your project in SonarQube. In the project menu, go to **Policies > Quality profiles**. Set both **JavaScript** and **TypeScript** to **Sonar way comprehensive**, and run the scan again.
+
+   A **quality profile** is the list of rules that SonarQube checks. In newer versions, the default profile (**Sonar way core**) is a short list. It leaves out rules you need this week, like _Prefer top-level await_ and unused variables. If your version has no **Sonar way comprehensive**, keep the default profile. Use the numbers from this scan as your "First scan" in Exercise 9.
+
+5. Take a screenshot of the **Overview** page.
 
 > This command has your token in it. That's fine for one quick test in your terminal, but **never** put it in a file you commit. You'll fix that properly in Exercise 4.
 
-**Question:** Did your project pass or fail the quality gate? How many issues did SonarQube find?
+**Question:** Did your project pass or fail the quality gate? How many issues did SonarQube find with the default profile, and how many with **Sonar way comprehensive**?
 
 ### Exercise 3: Read before you fix
 
@@ -107,6 +111,8 @@ Choose **three different issues**, and for each one, write in `ANSWERS.md`:
 - what is wrong, in your own words (use the **Why is this an issue?** tab)
 - what the compliant code would look like
 - whether you agree that it's a problem, and why
+
+Did SonarQube find fewer than three? Write about the ones you have, and add the missing ones when you get new issues in Exercise 8.
 
 **Question:** Depending on the version, SonarQube groups issues either by the quality they affect (**Security**, **Reliability**, **Maintainability**) or by type (**Vulnerability**, **Bug**, **Code Smell**). Explain each of the three groups your SonarQube uses, with an example.
 
@@ -187,10 +193,10 @@ SonarQube should judge **your** code, not code that was generated or downloaded.
 
 ### Exercise 6: Fix, test, repeat
 
-1. **Fix the promise chain**, like in the video. If your app connects to the database with `.then().catch()`, move the connection into its own file, for example `db.ts`, and use `async`/`await` with a `try/catch`.
+1. **Fix the promise chain**, like in the video. If your app connects to the database with `.then().catch()`, move the connection into its own file, for example `db.ts`, and use `async`/`await` with a `try/catch`. Does your app already use `async`/`await`? Then write that in `ANSWERS.md` and go to step 4.
 2. Run `npm test`. Is everything still green?
 3. Run `npm run sonar`. Check that the issue is gone.
-4. Now fix **at least three more** issues of your own choice, one at a time. After each fix: run the tests, run the scan, and commit.
+4. Now fix **at least three more** issues of your own choice, one at a time. After each fix: run the tests, run the scan, and commit. If your project has fewer issues, fix the ones you have, and add your fixes from Exercise 8 to the table.
 
 Keep a small table in `ANSWERS.md`:
 
@@ -251,13 +257,15 @@ You already measure coverage with `npm run test:coverage`. Now you'll show it in
 
 A **quality gate** is a set of conditions your code must meet. SonarQube's default gate, **Sonar way**, looks mostly at **new code**: for example, new code must have at least 80% test coverage and very little duplication.
 
-1. Open **Quality Gates** in the top menu, and read the conditions of the **Sonar way** gate.
+1. Open **Quality Gates** in the top menu (in newer versions under **Policies**), and read the conditions of the **Sonar way** gate.
 2. Make the gate fail **on purpose**. In a new file, add code that SonarQube will dislike, for example:
-   - a hard-coded password: `const dbPassword = "secret123";`
-   - a variable you never use
+   - a hard-coded password: `const dbPassword = "Xk9vQ2mLw7Rt";`. Make up a password that looks real, but **never** use one of your own. SonarQube can skip simple examples like `"secret123"`.
+   - a variable you never use, **inside a function**
    - a function with no tests at all
 3. Run `npm run sonar`. Check that the gate fails. Take a screenshot, and note which conditions failed.
 4. Fix it properly: remove the secret, remove the unused code, and add tests. Scan again until the gate **passes**. Take a screenshot.
+
+**Question:** Change the password to `"secret123"` and scan again before you fix it. Does SonarQube still find it? What does that tell you about a green quality gate?
 
 **Question:** Why does the quality gate focus on **new code**, and not on all the code in the project? Think about a big, old project with thousands of issues.
 
@@ -271,7 +279,10 @@ Not everything SonarQube flags is a real problem. Part of using the tool well is
    - read why SonarQube flagged it
    - decide whether it's safe or needs fixing
    - fix it, or mark it as **Safe** with a comment that explains why
-2. Find one issue that you think is **not** worth fixing in your project. Mark it as **Accept** (or **Won't fix** in older versions) or **False positive**, and write a comment in SonarQube that explains why.
+
+   No hotspots? That's possible: newer versions show some of them as normal **Security** issues. Write in `ANSWERS.md` that you had none, and review your **Security** issues in the same way.
+
+2. Find one issue that you think is **not** worth fixing in your project. Mark it as **Accept** (or **Won't fix** in older versions) or **False positive**, and write a comment in SonarQube that explains why. If you have already fixed everything, write in `ANSWERS.md` which of your fixed issues you could have accepted, and why.
 3. Write a short **quality report** in `ANSWERS.md`:
 
    |                             | First scan | Final scan |
@@ -287,7 +298,7 @@ Not everything SonarQube flags is a real problem. Part of using the tool well is
    - **Which fix are you proudest of**, and why?
    - **What's left**, and would you fix it next, or leave it? Why?
 
-**Question:** You marked an issue as Accept or False positive. What could go wrong if a team does that too often?
+**Question:** What could go wrong if a team marks issues as Accept or False positive too often?
 
 **Question:** Over the last weeks you used tests, Zod, Sentry and SonarQube. If you could only keep two of them on a real project, which would you choose, and why?
 
