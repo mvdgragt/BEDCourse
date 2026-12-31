@@ -8,9 +8,11 @@ import { reportError } from "../utils/reportError.js";
 // The database calls are replaced, so these tests never touch real data.
 vi.mock("../utils/reportError.js", () => ({ reportError: vi.fn() }));
 
+const validBook = { title: "Dune", genre: "science fiction", published_year: 1965, author_id: 5 };
 const dune = () => Book.build({ id: 5, title: "Dune", genre: "science fiction", published_year: 1965 });
 
 beforeEach(() => {
+  vi.spyOn(Book, "count").mockResolvedValue(12);
   vi.mocked(reportError).mockClear();
 });
 
@@ -19,8 +21,9 @@ describe("GET /books", () => {
     vi.spyOn(Book, "findAll").mockResolvedValue([dune()]);
     const res = await request(app).get("/books");
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(1);
-    expect(res.body[0].title).toBe("Dune");
+    expect(res.body.total).toBe(12);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.data[0].title).toBe("Dune");
   });
 
   it("escapes the wildcards % _ and \\ in a search", async () => {
@@ -76,9 +79,9 @@ describe("GET /books/:id", () => {
 describe("POST /books", () => {
   it("saves a valid book", async () => {
     const create = vi.spyOn(Book, "create").mockResolvedValue(dune());
-    const res = await request(app).post("/books").send({ title: "  Dune  ", published_year: 1965 });
+    const res = await request(app).post("/books").send({ ...validBook, title: "  Dune  " });
     expect(res.status).toBe(201);
-    expect(create).toHaveBeenCalledWith({ title: "Dune", published_year: 1965 });
+    expect(create).toHaveBeenCalledWith(validBook);
   });
 
   it("answers 400 for bad input and saves nothing", async () => {
@@ -87,6 +90,7 @@ describe("POST /books", () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toContain("title");
     expect(res.body.error).toContain("published_year");
+    expect(res.body.errors.fieldErrors.title).toEqual(["Title is required"]);
     expect(create).not.toHaveBeenCalled();
     expect(reportError).not.toHaveBeenCalled();
   });
@@ -94,7 +98,7 @@ describe("POST /books", () => {
   it("answers 404 when the author does not exist", async () => {
     const parent = { detail: 'Key (author_id)=(99) is not present in table "authors".' };
     vi.spyOn(Book, "create").mockRejectedValue(new ForeignKeyConstraintError({ parent }));
-    const res = await request(app).post("/books").send({ title: "Dune", author_id: 99 });
+    const res = await request(app).post("/books").send({ ...validBook, author_id: 99 });
     expect(res.status).toBe(404);
   });
 
@@ -104,25 +108,25 @@ describe("POST /books", () => {
   });
 });
 
-describe("PUT /books/:id", () => {
+describe("PATCH /books/:id", () => {
   it("only changes the allowed fields", async () => {
     const book = dune();
     const update = vi.spyOn(book, "update").mockResolvedValue(book);
     vi.spyOn(Book, "findByPk").mockResolvedValue(book);
-    const res = await request(app).put("/books/5").send({ genre: "classic" });
+    const res = await request(app).patch("/books/5").send({ genre: "classic", id: 99 });
     expect(res.status).toBe(200);
-    expect(update.mock.calls[0][1].fields).not.toContain("id");
+    expect(update).toHaveBeenCalledWith({ genre: "classic" });
   });
 
   it("answers 404 for a missing book", async () => {
     vi.spyOn(Book, "findByPk").mockResolvedValue(null);
-    expect((await request(app).put("/books/999").send({})).status).toBe(404);
+    expect((await request(app).patch("/books/999").send({})).status).toBe(404);
   });
 
   it("answers 409 when a unique rule says no", async () => {
     const parent = { constraint: "books_title_key", detail: "Key (title) already exists." };
     vi.spyOn(Book, "findByPk").mockRejectedValue(new UniqueConstraintError({ parent }));
-    const res = await request(app).put("/books/5").send({});
+    const res = await request(app).patch("/books/5").send({});
     expect(res.status).toBe(409);
     expect(res.body.error).toBe("Key (title) already exists.");
   });

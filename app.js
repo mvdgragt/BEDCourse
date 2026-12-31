@@ -1,8 +1,10 @@
 import * as Sentry from "@sentry/node";
 import express from "express";
 import { Op } from "sequelize";
+import { z } from "zod";
 import { Author, Book, Loan, Member } from "./models/index.js";
-import { BookInputSchema, IdSchema } from "./schemas/book.js";
+import { BookInputSchema, BookPatchSchema, IdSchema } from "./schemas/book.js";
+import { countByGenre, mostPopularGenre } from "./utils/genreStats.js";
 import { reportError } from "./utils/reportError.js";
 import { shouldReport } from "./utils/shouldReport.js";
 
@@ -20,7 +22,8 @@ const handleError = (res, err, feature) => {
     const messages = err.issues.map(({ path, message }) =>
       path.length > 0 ? `${path.join(".")}: ${message}` : message,
     );
-    return res.status(400).json({ error: messages.join(", ") });
+    // "error" is one text, "errors" has the messages per field (for a form).
+    return res.status(400).json({ error: messages.join(", "), errors: z.flattenError(err) });
   }
   // A unique rule in Postgres said no.
   if (err.name === "SequelizeUniqueConstraintError") {
@@ -84,7 +87,11 @@ app.get("/books", async (req, res) => {
       options.offset = (pageNumber - 1) * 10;
     }
 
-    res.json(await Book.findAll(options));
+    const [data, total] = await Promise.all([
+      Book.findAll(options),
+      Book.count({ where: options.where }),
+    ]);
+    res.json({ page: Number(page ?? 1), limit: options.limit ?? total, total, data });
   } catch (err) {
     handleError(res, err, "books");
   }
@@ -117,17 +124,15 @@ app.post("/books", async (req, res) => {
 });
 
 // Only changes the fields you send.
-app.put("/books/:id", async (req, res) => {
+app.patch("/books/:id", async (req, res) => {
   Sentry.addBreadcrumb({ message: `Update book ${req.params.id}`, level: "info" });
 
   try {
     const book = await Book.findByPk(req.params.id);
     if (!book) return res.status(404).json({ error: "Book not found" });
 
-    // "fields" is the list of columns a client may change, so never the id.
-    await book.update(req.body ?? {}, {
-      fields: ["title", "genre", "published_year", "author_id"],
-    });
+    // Zod removes fields that are not in the schema, so nobody can change the id.
+    await book.update(BookPatchSchema.parse(req.body));
     res.json(book);
   } catch (err) {
     handleError(res, err, "books");
@@ -149,6 +154,16 @@ app.delete("/books/:id", async (req, res) => {
 
 // ---------- Authors (one-to-many) ----------
 
+app.get("/authors", async (req, res) => {
+  Sentry.addBreadcrumb({ message: "Fetch all authors", level: "info" });
+
+  try {
+    res.json(await Author.findAll({ order: [["name", "ASC"]] }));
+  } catch (err) {
+    handleError(res, err, "authors");
+  }
+});
+
 app.get("/authors/:id/books", async (req, res) => {
   Sentry.addBreadcrumb({ message: `Fetch books of author ${req.params.id}`, level: "info" });
 
@@ -158,6 +173,23 @@ app.get("/authors/:id/books", async (req, res) => {
     res.json(author);
   } catch (err) {
     handleError(res, err, "authors");
+  }
+});
+
+// ---------- Stats ----------
+
+app.get("/stats", async (req, res) => {
+  Sentry.addBreadcrumb({ message: "Fetch stats", level: "info" });
+
+  try {
+    const books = await Book.findAll({ attributes: ["genre"] });
+    res.json({
+      total: books.length,
+      mostPopularGenre: mostPopularGenre(books),
+      genres: countByGenre(books),
+    });
+  } catch (err) {
+    handleError(res, err, "stats");
   }
 });
 

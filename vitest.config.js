@@ -11,7 +11,7 @@ export default defineConfig({
       reporter: ["text", "lcov"],
       // Also show files that no test imports.
       include: ["**/*.js"],
-      exclude: ["coverage/**", "tests/**", "vitest.config.js"],
+      exclude: ["client/**", "coverage/**", "tests/**", "vitest.config.js"],
     },
   },
 });
