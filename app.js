@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/node";
+import cors from "cors";
 import express from "express";
 import { Op } from "sequelize";
 import { z } from "zod";
@@ -14,6 +15,9 @@ const app = express();
 app.disable("x-powered-by");
 
 app.use(express.json());
+
+// Only our own frontend may read the answers of this API in a browser.
+app.use(cors({ origin: "http://localhost:5173" }));
 
 // Every catch block uses this, so the same mistake always gives the same status code.
 const handleError = (res, err, feature) => {

@@ -148,6 +148,11 @@ describe("DELETE /books/:id", () => {
   });
 });
 
+it("allows requests from the frontend", async () => {
+  const res = await request(app).get("/nothing").set("Origin", "http://localhost:5173");
+  expect(res.headers["access-control-allow-origin"]).toBe("http://localhost:5173");
+});
+
 it("does not tell which framework it uses", async () => {
   const res = await request(app).get("/nothing");
   expect(res.headers).not.toHaveProperty("x-powered-by");
