@@ -223,15 +223,12 @@ app.use((req, res) => {
   res.status(404).json({ error: "Route not found" });
 });
 
-// After all the routes, but before our own error handler.
-Sentry.setupExpressErrorHandler(app);
-
 // express.json() ends up here when the body is not valid JSON.
 app.use((err, req, res, next) => {
   if (err.status >= 400 && err.status < 500) {
     return res.status(err.status).json({ error: err.message });
   }
-  // Sentry already has this error: its handler runs before this one.
+  // Sentry already has this error: version 11 catches Express errors by itself.
   console.error(err);
   res.status(500).json({ error: "Something went wrong on the server" });
 });
