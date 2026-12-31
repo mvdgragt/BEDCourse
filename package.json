@@ -1,0 +1,40 @@
+{
+  "name": "bedcourse2026",
+  "version": "1.0.0",
+  "description": "Library API with Express, Sequelize and Sentry",
+  "main": "index.js",
+  "scripts": {
+    "dev": "node --watch index.js",
+    "start": "node index.js",
+    "sonar": "npm run test:coverage && dotenv -- sonar",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mvdgragt/BEDCourse.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/mvdgragt/BEDCourse/issues"
+  },
+  "homepage": "https://github.com/mvdgragt/BEDCourse#readme",
+  "dependencies": {
+    "@sentry/node": "^11.30.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "sequelize": "^6.37.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@sonar/scan": "^5.1.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "dotenv-cli": "^11.1.0",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  }
+}
