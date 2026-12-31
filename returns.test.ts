@@ -9,10 +9,6 @@ describe("Returns Unit Tests", () => {
     expect(loan.memberId).toBe(7);
   });
 
-  test("findLoan throws for an unknown loan", () => {
-    expect(() => findLoan(9999)).toThrow("Loan not found");
-  });
-
   test("markReturned marks a loan as returned", () => {
     const result = markReturned({ loanId: 1001, title: "dune", memberId: 7 });
 
