@@ -403,7 +403,7 @@ Your page now shows all books at once. In this exercise the user can search, fil
    - The client has no tests, so add `sonar.coverage.exclusions=client/**`. Otherwise the coverage can turn your gate red.
    - Expect new issues in your React code. Read them, and fix what makes sense.
 
-   > **Does `npm run sonar` suddenly show a help text from `dotenv`?** The packages `dotenv` and `dotenv-cli` both have a command called `dotenv`, and installing a package can switch which one is used. Change the script to `dotenv run -- sonar`, run `npm uninstall dotenv-cli`, and then run `npm install` again.
+   > **Does `npm run sonar` suddenly show a help text from `dotenv`?** The packages `dotenv` and `dotenv-cli` both have a command called `dotenv`, and installing a package can switch which one is used. Change the script to `dotenv run -- sonar-scanner-npm`, run `npm uninstall dotenv-cli`, and then run `npm install` again.
 
 **Question:** What was wrong or missing in the `GET /books` route, and why didn't you notice it in Postman before? What does this tell you about testing an API only with tools?
 
