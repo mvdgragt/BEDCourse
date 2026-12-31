@@ -126,11 +126,16 @@ Did SonarQube find fewer than three? Write about the ones you have, and add the 
 
 In the video, the quality gate **failed** because the token was written in `package.json`. SonarQube spotted the secret, just like it would spot a database password.
 
-1. Install the scanner and `dotenv-cli` as dev dependencies:
+1. Install the scanner as a dev dependency, and update `dotenv`:
 
    ```bash
-   npm install -D @sonar/scan dotenv-cli
+   npm install -D @sonar/scan
+   npm install dotenv@latest
    ```
+
+   You need `dotenv` version 18 or higher, because that version has its own command. Check it with `npm ls dotenv`.
+
+   > **Do you already have `dotenv-cli`?** Both packages have a command called `dotenv`, and they get in each other's way. Run `npm uninstall dotenv-cli`, and then `npm install`.
 
 2. Add your token and the SonarQube address to `.env`:
 
@@ -155,10 +160,10 @@ In the video, the quality gate **failed** because the token was written in `pack
 5. Add a script to `package.json`:
 
    ```json
-   "sonar": "dotenv -- sonar"
+   "sonar": "dotenv run -- sonar-scanner-npm"
    ```
 
-   `dotenv --` loads your `.env` file first, then runs the scanner.
+   `dotenv run --` loads your `.env` file first, then runs the command after it. `sonar-scanner-npm` is the command from `@sonar/scan`.
 
 6. Run `npm run sonar` and check that a new analysis appears in SonarQube.
 7. Search your whole project for the token, for example with your editor's search. It should only appear in `.env`.
@@ -243,7 +248,7 @@ You already measure coverage with `npm run test:coverage`. Now you'll show it in
 4. Change your `sonar` script so the tests always run first:
 
    ```json
-   "sonar": "npm run test:coverage && dotenv -- sonar"
+   "sonar": "npm run test:coverage && dotenv run -- sonar-scanner-npm"
    ```
 
 5. Run `npm run sonar`. Open the **Coverage** view and find a file with low coverage. Take a screenshot.
@@ -314,7 +319,7 @@ Not everything SonarQube flags is a real problem. Part of using the tool well is
 ### Read for the exercises
 
 - [@sonar/scan on npm](https://www.npmjs.com/package/@sonar/scan): the scanner for npm projects, and the different ways to start it. Useful for Exercises 2 and 4.
-- [dotenv-cli on npm](https://www.npmjs.com/package/dotenv-cli): how `dotenv --` loads your `.env` file before running a command. Useful for Exercise 4.
+- [dotenv on npm](https://www.npmjs.com/package/dotenv): how `dotenv run --` loads your `.env` file before running a command. Useful for Exercise 4.
 - [JavaScript/TypeScript test coverage](https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/test-coverage/javascript-typescript-test-coverage): how SonarQube reads LCOV coverage reports. Useful for Exercise 7.
 - [Vitest: Coverage](https://vitest.dev/guide/coverage): coverage providers and reporters, including `lcov`. Useful for Exercise 7.
 
