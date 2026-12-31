@@ -8,6 +8,9 @@ import { reportError } from "./utils/reportError.js";
 
 const app = express();
 
+// Do not tell strangers which framework we use.
+app.disable("x-powered-by");
+
 app.use(express.json());
 
 // Every catch block uses this, so the same mistake always gives the same status code.

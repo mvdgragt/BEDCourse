@@ -144,6 +144,11 @@ describe("DELETE /books/:id", () => {
   });
 });
 
+it("does not tell which framework it uses", async () => {
+  const res = await request(app).get("/nothing");
+  expect(res.headers).not.toHaveProperty("x-powered-by");
+});
+
 describe("errors outside the routes", () => {
   it("answers 404 for an unknown route", async () => {
     expect((await request(app).get("/nothing")).status).toBe(404);
