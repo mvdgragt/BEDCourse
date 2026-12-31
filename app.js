@@ -127,6 +127,21 @@ app.post("/books", async (req, res) => {
   }
 });
 
+// Replaces the whole book, so the body needs every field.
+app.put("/books/:id", async (req, res) => {
+  Sentry.addBreadcrumb({ message: `Replace book ${req.params.id}`, level: "info" });
+
+  try {
+    const input = BookInputSchema.parse(req.body);
+    const book = await Book.findByPk(req.params.id);
+    if (!book) return res.status(404).json({ error: "Book not found" });
+    await book.update(input);
+    res.json(book);
+  } catch (err) {
+    handleError(res, err, "books");
+  }
+});
+
 // Only changes the fields you send.
 app.patch("/books/:id", async (req, res) => {
   Sentry.addBreadcrumb({ message: `Update book ${req.params.id}`, level: "info" });

@@ -108,6 +108,41 @@ describe("POST /books", () => {
   });
 });
 
+describe("PUT /books/:id", () => {
+  it("replaces all fields", async () => {
+    const book = dune();
+    const update = vi.spyOn(book, "update").mockResolvedValue(book);
+    vi.spyOn(Book, "findByPk").mockResolvedValue(book);
+    const res = await request(app).put("/books/5").send(validBook);
+    expect(res.status).toBe(200);
+    expect(update).toHaveBeenCalledWith(validBook);
+  });
+
+  it.each(Object.keys(validBook))("answers 400 when %s is missing", async (field) => {
+    const findByPk = vi.spyOn(Book, "findByPk");
+    const res = await request(app).put("/books/5").send({ ...validBook, [field]: undefined });
+    expect(res.status).toBe(400);
+    expect(res.body.errors.fieldErrors).toHaveProperty(field);
+    expect(findByPk).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 for a missing book", async () => {
+    vi.spyOn(Book, "findByPk").mockResolvedValue(null);
+    expect((await request(app).put("/books/999").send(validBook)).status).toBe(404);
+  });
+
+  it("answers 400 for an id that is not a number", async () => {
+    expect((await request(app).put("/books/abc").send(validBook)).status).toBe(400);
+  });
+
+  it("answers 500 and reports the error when the database is down", async () => {
+    const error = new Error("connection refused");
+    vi.spyOn(Book, "findByPk").mockRejectedValue(error);
+    expect((await request(app).put("/books/5").send(validBook)).status).toBe(500);
+    expect(reportError).toHaveBeenCalledWith(error, "books");
+  });
+});
+
 describe("PATCH /books/:id", () => {
   it("only changes the allowed fields", async () => {
     const book = dune();
