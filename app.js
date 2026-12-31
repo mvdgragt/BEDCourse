@@ -68,7 +68,7 @@ app.get("/books", async (req, res) => {
 
     if (search) {
       // % and _ are wildcards in LIKE, so we escape them to search for the real character.
-      const text = String(search).replace(/[\\%_]/g, "\\$&");
+      const text = String(search).replace(/[\\%_]/g, String.raw`\$&`);
       options.where = { title: { [Op.iLike]: `%${text}%` } };
     }
 
