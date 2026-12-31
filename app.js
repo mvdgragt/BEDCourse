@@ -4,7 +4,7 @@ import express from "express";
 import { Op } from "sequelize";
 import { z } from "zod";
 import { Author, Book, Loan, Member } from "./models/index.js";
-import { BookInputSchema, BookPatchSchema, IdSchema } from "./schemas/book.js";
+import { BookInputSchema, BookPatchSchema, BookQuerySchema, IdSchema } from "./schemas/book.js";
 import { countByGenre, mostPopularGenre } from "./utils/genreStats.js";
 import { reportError } from "./utils/reportError.js";
 import { shouldReport } from "./utils/shouldReport.js";
@@ -64,38 +64,31 @@ app.param("id", (req, res, next, id) => {
 
 // ---------- Books ----------
 
-// Without parameters: all books.
-// Bonus: /books?search=ring and /books?page=2 (10 books per page)
+// For example /books?search=ring&genre=fantasy&sort=title&page=2&limit=5
 app.get("/books", async (req, res) => {
-  Sentry.addBreadcrumb({ message: "Fetch all books", level: "info" });
+  Sentry.addBreadcrumb({ message: "Fetch books", level: "info" });
 
   try {
-    const { search, page } = req.query;
-    const options = {
-      include: { model: Author, attributes: ["name"] },
-      order: [["id", "ASC"]],
-    };
-
+    const { search, genre, sort, page, limit } = BookQuerySchema.parse(req.query);
+    const where = {};
+    if (genre) where.genre = genre;
     if (search) {
       // % and _ are wildcards in LIKE, so we escape them to search for the real character.
-      const text = String(search).replace(/[\\%_]/g, String.raw`\$&`);
-      options.where = { title: { [Op.iLike]: `%${text}%` } };
+      const text = search.replace(/[\\%_]/g, String.raw`\$&`);
+      where.title = { [Op.iLike]: `%${text}%` };
     }
 
-    if (page !== undefined) {
-      const pageNumber = Number(page);
-      if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > 1_000_000) {
-        return res.status(400).json({ error: "page must be a whole number from 1" });
-      }
-      options.limit = 10;
-      options.offset = (pageNumber - 1) * 10;
-    }
-
-    const [data, total] = await Promise.all([
-      Book.findAll(options),
-      Book.count({ where: options.where }),
-    ]);
-    res.json({ page: Number(page ?? 1), limit: options.limit ?? total, total, data });
+    // The list and the total use the same "where", so they always belong together.
+    const { rows, count } = await Book.findAndCountAll({
+      where,
+      include: { model: Author, attributes: ["name"] },
+      // The id decides when two books have the same year or title. Without it, a book
+      // could show up on two pages.
+      order: [[sort, "ASC"], ["id", "ASC"]],
+      limit,
+      offset: (page - 1) * limit,
+    });
+    res.json({ page, limit, total: count, data: rows });
   } catch (err) {
     handleError(res, err, "books");
   }

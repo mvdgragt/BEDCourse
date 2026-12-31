@@ -12,42 +12,51 @@ const validBook = { title: "Dune", genre: "science fiction", published_year: 196
 const dune = () => Book.build({ id: 5, title: "Dune", genre: "science fiction", published_year: 1965 });
 
 beforeEach(() => {
-  vi.spyOn(Book, "count").mockResolvedValue(12);
   vi.mocked(reportError).mockClear();
 });
 
 describe("GET /books", () => {
-  it("returns all books", async () => {
-    vi.spyOn(Book, "findAll").mockResolvedValue([dune()]);
+  const mockList = () =>
+    vi.spyOn(Book, "findAndCountAll").mockResolvedValue({ rows: [dune()], count: 12 });
+
+  it("returns the books with the total", async () => {
+    mockList();
     const res = await request(app).get("/books");
     expect(res.status).toBe(200);
-    expect(res.body.total).toBe(12);
-    expect(res.body.data).toHaveLength(1);
+    expect(res.body).toMatchObject({ page: 1, limit: 100, total: 12 });
     expect(res.body.data[0].title).toBe("Dune");
   });
 
+  it("uses the genre, the sort order and the page in the query", async () => {
+    const find = mockList();
+    await request(app).get("/books?genre=fantasy&sort=title&page=3&limit=5");
+    expect(find.mock.calls[0][0]).toMatchObject({
+      where: { genre: "fantasy" },
+      order: [["title", "ASC"], ["id", "ASC"]],
+      limit: 5,
+      offset: 10,
+    });
+  });
+
   it("escapes the wildcards % _ and \\ in a search", async () => {
-    const findAll = vi.spyOn(Book, "findAll").mockResolvedValue([]);
+    const find = mockList();
     await request(app).get("/books").query({ search: "50%_a\\b" });
-    expect(findAll.mock.calls[0][0].where.title[Op.iLike]).toBe("%50\\%\\_a\\\\b%");
+    expect(find.mock.calls[0][0].where.title[Op.iLike]).toBe("%50\\%\\_a\\\\b%");
   });
 
-  it("gives 10 books per page", async () => {
-    const findAll = vi.spyOn(Book, "findAll").mockResolvedValue([]);
-    await request(app).get("/books?page=3");
-    expect(findAll.mock.calls[0][0]).toMatchObject({ limit: 10, offset: 20 });
-  });
-
-  it.each(["0", "-1", "1.5", "abc"])("answers 400 for page=%s", async (page) => {
-    const findAll = vi.spyOn(Book, "findAll");
-    const res = await request(app).get("/books").query({ page });
-    expect(res.status).toBe(400);
-    expect(findAll).not.toHaveBeenCalled();
-  });
+  it.each(["page=0", "page=1.5", "page=abc", "limit=0", "limit=101", "sort=password"])(
+    "answers 400 for %s",
+    async (query) => {
+      const find = mockList();
+      const res = await request(app).get(`/books?${query}`);
+      expect(res.status).toBe(400);
+      expect(find).not.toHaveBeenCalled();
+    },
+  );
 
   it("answers 500 and reports the error when the database is down", async () => {
     const error = new Error("connection refused");
-    vi.spyOn(Book, "findAll").mockRejectedValue(error);
+    vi.spyOn(Book, "findAndCountAll").mockRejectedValue(error);
     const res = await request(app).get("/books");
     expect(res.status).toBe(500);
     expect(res.body.error).toBe("Something went wrong on the server");
