@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import axios from "axios";
 
 type Book = {
@@ -17,6 +18,11 @@ function App() {
   const [total, setTotal] = useState(0);
   const [authors, setAuthors] = useState<Author[]>([]);
 
+  const [title, setTitle] = useState("");
+  const [genre, setGenre] = useState("");
+  const [publishedYear, setPublishedYear] = useState("");
+  const [authorId, setAuthorId] = useState("");
+
   const fetchBooks = async () => {
     const response = await axios.get("http://localhost:3000/books");
     setBooks(response.data.data);
@@ -33,9 +39,59 @@ function App() {
     fetchAuthors();
   }, []);
 
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    await axios.post("http://localhost:3000/books", {
+      title,
+      genre,
+      published_year: Number(publishedYear),
+      author_id: Number(authorId),
+    });
+    await fetchBooks();
+    setTitle("");
+    setGenre("");
+    setPublishedYear("");
+    setAuthorId("");
+  };
+
   return (
     <>
       <h1>Library</h1>
+
+      <section>
+        <h2>Add a book</h2>
+        <form onSubmit={handleSubmit} noValidate>
+          <label>
+            Title
+            <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} />
+          </label>
+          <label>
+            Genre
+            <input name="genre" value={genre} onChange={(e) => setGenre(e.target.value)} />
+          </label>
+          <label>
+            Published year
+            <input
+              name="published_year"
+              type="number"
+              value={publishedYear}
+              onChange={(e) => setPublishedYear(e.target.value)}
+            />
+          </label>
+          <label>
+            Author
+            <select name="author_id" value={authorId} onChange={(e) => setAuthorId(e.target.value)}>
+              <option value="">Choose an author</option>
+              {authors.map((author) => (
+                <option key={author.id} value={author.id}>
+                  {author.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit">Add book</button>
+        </form>
+      </section>
 
       <section>
         <h2>Books</h2>
