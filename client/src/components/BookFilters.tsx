@@ -6,11 +6,11 @@ type Props = {
   onChange: (filters: Filters) => void;
 };
 
-export function BookFilters({ filters, genres, onChange }: Props) {
+export function BookFilters({ filters, genres, onChange }: Readonly<Props>) {
   return (
     <div className="filters">
       <label>
-        Search
+        <span>Search</span>
         <input
           name="search"
           type="search"
@@ -19,7 +19,7 @@ export function BookFilters({ filters, genres, onChange }: Props) {
         />
       </label>
       <label>
-        Genre
+        <span>Genre</span>
         <select
           name="filter_genre"
           value={filters.genre}
@@ -32,7 +32,7 @@ export function BookFilters({ filters, genres, onChange }: Props) {
         </select>
       </label>
       <label>
-        Sort by
+        <span>Sort by</span>
         <select
           name="sort"
           value={filters.sort}

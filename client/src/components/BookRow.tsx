@@ -12,7 +12,7 @@ type Props = {
   onDelete: (book: Book) => void;
 };
 
-export function BookRow({ book, authors, busy, isEditing, onEdit, onSave, onDelete }: Props) {
+export function BookRow({ book, authors, busy, isEditing, onEdit, onSave, onDelete }: Readonly<Props>) {
   if (isEditing) {
     return (
       <li>

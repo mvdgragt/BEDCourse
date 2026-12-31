@@ -11,7 +11,7 @@ type Props = {
   onDelete: (book: Book) => void;
 };
 
-export function BookList({ books, authors, busy, onSave, onDelete }: Props) {
+export function BookList({ books, authors, busy, onSave, onDelete }: Readonly<Props>) {
   const [editingId, setEditingId] = useState<number | null>(null);
 
   const handleSave = async (id: number, input: BookInput) => {

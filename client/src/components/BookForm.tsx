@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import { z } from "zod";
 import { bookFormSchema } from "../schemas";
 import type { BookFieldErrors, BookInput, SaveResult } from "../schemas";
@@ -15,14 +15,14 @@ type Props = {
 };
 
 // Used for adding (POST) and for editing (PUT), because both need every field.
-export function BookForm({ authors, book, submitLabel, busy, onSave, onCancel }: Props) {
+export function BookForm({ authors, book, submitLabel, busy, onSave, onCancel }: Readonly<Props>) {
   const [title, setTitle] = useState(book?.title ?? "");
   const [genre, setGenre] = useState(book?.genre ?? "");
   const [publishedYear, setPublishedYear] = useState(String(book?.published_year ?? ""));
   const [authorId, setAuthorId] = useState(String(book?.author_id ?? ""));
   const [fieldErrors, setFieldErrors] = useState<BookFieldErrors>({});
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: SubmitEvent) => {
     event.preventDefault();
     const result = bookFormSchema.safeParse({
       title,
@@ -52,17 +52,17 @@ export function BookForm({ authors, book, submitLabel, busy, onSave, onCancel }:
   return (
     <form onSubmit={handleSubmit} noValidate>
       <label>
-        Title
+        <span>Title</span>
         <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} />
         {fieldErrors.title && <span className="error">{fieldErrors.title[0]}</span>}
       </label>
       <label>
-        Genre
+        <span>Genre</span>
         <input name="genre" value={genre} onChange={(e) => setGenre(e.target.value)} />
         {fieldErrors.genre && <span className="error">{fieldErrors.genre[0]}</span>}
       </label>
       <label>
-        Published year
+        <span>Published year</span>
         <input
           name="published_year"
           type="number"
@@ -74,7 +74,7 @@ export function BookForm({ authors, book, submitLabel, busy, onSave, onCancel }:
         )}
       </label>
       <label>
-        Author
+        <span>Author</span>
         <select name="author_id" value={authorId} onChange={(e) => setAuthorId(e.target.value)}>
           <option value="">Choose an author</option>
           {authors.map((author) => (

@@ -1,6 +1,6 @@
 import type { Author } from "../types";
 
-export function AuthorList({ authors }: { authors: Author[] }) {
+export function AuthorList({ authors }: Readonly<{ authors: Author[] }>) {
   return (
     <ul>
       {authors.map((author) => (
