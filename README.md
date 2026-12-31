@@ -40,9 +40,18 @@ After this assignment you can:
    | `DELETE` | `/books/:id`                     | Exercise 5                |
    | `PUT`    | `/books/:id`                     | Exercise 6 (you build it) |
 
+   Is one of them missing, or does it answer in another way? Fix that first, and commit it. You need:
+
+   - `GET /books`: `{ page, limit, total, data: [...] }`, with the author included in every book
+   - `GET /authors`: a list like `[{ "id": 1, "name": "J.R.R. Tolkien" }]`
+   - `GET /stats`: the number of books per genre, for example `{ "genres": { "fantasy": 5, "horror": 1 } }`
+   - Zod errors: status `400` with `{ errors: { fieldErrors: { ... } } }`, from `z.flattenError(error)`
+
 4. Your frontend goes in a **new folder** called `client`, in the root of your project. Your API code stays where it is.
 
 > In the video, the API runs on port `8080` and has one endpoint, `/api`, that returns `{ cars: [...] }`. Your API runs on port `3000`, and `GET /books` returns `{ page, limit, total, data: [...] }`. The idea is the same: in the video the list is in `response.data.cars`, in your project it's in `response.data.data`.
+
+> **Is your API written in JavaScript, or do your files have other names?** That is fine. This assignment uses names like `src/schemas.ts`, `bookSchema` and `BookSequelize`. Use your own file and names instead. In a JavaScript API you don't need `@types/cors`.
 
 ### How to work
 
@@ -208,7 +217,7 @@ Your API already has `POST /books`. It needs a `title`, `genre`, `published_year
 3. When the form is submitted, send the new book to the API. Inputs always give you strings, so turn the numbers into numbers:
 
    ```tsx
-   const handleSubmit = async (event: React.FormEvent) => {
+   const handleSubmit = async (event: React.SubmitEvent) => {
      event.preventDefault();
      await axios.post("http://localhost:3000/books", {
        title,
@@ -220,6 +229,8 @@ Your API already has `POST /books`. It needs a `title`, `genre`, `published_year
      // empty the form here
    };
    ```
+
+   > Many examples online use `React.FormEvent`. It still works, but the newest React types say it is deprecated.
 
 4. Check that the new book shows up on the page **without** refreshing, and that it is still there after you refresh (so it was really saved in the database).
 5. Don't send a form the API will reject. You already use Zod in your API, so use it in the client too. In the **client** folder:
@@ -236,13 +247,19 @@ Your API already has `POST /books`. It needs a `title`, `genre`, `published_year
    export const bookFormSchema = z.object({
      title: z.string().trim().min(1, "Title is required"),
      genre: z.string().trim().min(1, "Genre is required"),
-     published_year: z.coerce.number().int().max(new Date().getFullYear()),
+     published_year: z.coerce
+       .number()
+       .int()
+       .min(1450, "Year must be 1450 or later")
+       .max(new Date().getFullYear(), "Year cannot be in the future"),
      author_id: z.coerce.number().int().positive("Choose an author"),
    });
    ```
 
+   > `z.coerce.number()` turns an empty input into `0`. Without a minimum, a form without a year is accepted. Use the same minimum as your API.
+
 7. In `handleSubmit`, check the form with `bookFormSchema.safeParse(...)` **before** you call `axios.post`. If it fails, don't send anything. Show the messages next to the fields, with `z.flattenError(result.error).fieldErrors`, like your API does. If it succeeds, send `result.data`: the numbers are already numbers.
-8. Test it: leave the title empty, choose no author, type a year in the future. The form should explain what's wrong, and the **Network** tab in the browser should show that no request was sent. Take a screenshot.
+8. Test it: leave the title empty, choose no author, type a year in the future, and then leave the year empty. The form should explain what's wrong, and the **Network** tab in the browser should show that no request was sent. Take a screenshot.
 
 > **Hint:** `z.flattenError` is Zod 4, the same as in your API. Check that the client installed the same major version (`npm ls zod` in both folders).
 
@@ -265,6 +282,7 @@ Your API already has `DELETE /books/:id`.
    const handleDelete = async (id: number) => {
      await axios.delete(`http://localhost:3000/books/${id}`);
      setBooks(books.filter((book) => book.id !== id));
+     setTotal(total - 1); // use your own state for the total
    };
    ```
 
@@ -274,7 +292,7 @@ Your API already has `DELETE /books/:id`.
 
 3. Ask the user before deleting, for example with `window.confirm("Are you sure?")`.
 4. Check in Postman or your database that the book is really gone.
-5. Now try to delete a book that has a **loan** (create one with `POST /loans` first). What happens? Look at the API terminal, the browser console and Sentry.
+5. Now try to delete a book that has a **loan** (create one with `POST /loans` first). What happens? Look at the status code, the API terminal, the browser console and Sentry. The status code depends on how your API handles database errors: it can be `409` or `500`.
 
 > Notice `onClick={() => handleDelete(book.id)}` and not `onClick={handleDelete(book.id)}`. The second one runs the function immediately when the page renders, and deletes every book.
 
@@ -325,7 +343,7 @@ Right now, `http://localhost:3000` is written in many places, and `App.tsx` is g
    VITE_API_URL=http://localhost:3000
    ```
 
-2. Add `client/.env.example` with the same name and no value, and check that `client/.env` is ignored by Git.
+2. Add `client/.env.example` with the same name and no value, and make sure that `client/.env` is ignored by Git. Vite's own `.gitignore` does **not** ignore `.env`, so add `.env` to `client/.gitignore`. Check it with `git check-ignore -v client/.env`.
 3. Create `client/src/api/books.ts` with one function per request: `getBooks`, `getBook`, `createBook`, `updateBook` and `deleteBook`. Make `client/src/api/authors.ts` for the authors. Use `import.meta.env.VITE_API_URL` as the base URL, for example with `axios.create({ baseURL: ... })`.
 4. Move the `Book` and `Author` types to their own file, and use them in the API functions, for example `axios.get<BooksResponse>(...)`, with a type for `{ page, limit, total, data }`.
 5. `axios.get<BooksResponse>` only **tells** TypeScript what comes back. It doesn't check it. Write a Zod schema for the response in `client/src/schemas.ts`, parse the response with it in `getBooks`, and make the type from the schema with `z.infer`:
@@ -358,7 +376,7 @@ A real page doesn't just show nothing while it waits, or break silently when som
 1. Add a `loading` state. Show "Loading…" while the books are being fetched.
 2. Add an `error` state. Wrap every request in `try/catch`, and show a friendly message on the page when it fails. Use `axios.isAxiosError(error)` to check the type, and `error.response?.status` to see what went wrong.
 3. Your API sends Zod errors with status `400`, as `{ errors: { fieldErrors: { ... } } }`. Show the message for each field **next to that field** in the form. Test it by sending a year as text, or an empty title. Your client's Zod check stops these, so skip `safeParse` in `handleSubmit` for a moment.
-4. Handle `404` (a book that was already deleted in another tab) and `500` (stop the database, or delete a book with a loan) with their own messages.
+4. Handle these with their own messages: `404` (a book that was already deleted in another tab), a book with a loan (`409` or `500`, see Exercise 5) and `500` (stop the database).
 5. While a request is running, disable the buttons, so the user can't click **Save** or **Delete** twice.
 6. Take a screenshot of a form with a Zod error next to a field.
 
@@ -366,7 +384,7 @@ A real page doesn't just show nothing while it waits, or break silently when som
 
 ### Exercise 9: Search, filter and pages
 
-`GET /books` already accepts `search`, `genre`, `sort`, `page` and `limit` in your `bookQuerySchema`. Use them from the page.
+Your page now shows all books at once. In this exercise the user can search, filter, sort and go to the next page. For that, `GET /books` has to use `search`, `genre`, `sort`, `page` and `limit`.
 
 1. Add a search field, a genre dropdown (use `GET /stats` to fill it) and a sort dropdown. Send them as query parameters:
 
@@ -377,11 +395,17 @@ A real page doesn't just show nothing while it waits, or break silently when som
    ```
 
 2. Add **Previous** and **Next** buttons. Use `total` and `limit` to know when there is no next page.
-3. Test it. Does the list really change? Look closely at the `GET /books` route in your API: is the query with `search`, `genre`, `sort` and `page` actually used, or only the count?
-4. Fix the route, so the books that are sent back match the filters and the page. Use Sequelize's `where`, `order`, `limit` and `offset` (and `Op.iLike` for the search), and keep the author included.
-5. Scan the project with SonarQube again (add `client/src` to `sonar.sources`), and check that the fixed route has no new issues.
+3. Test it. Does the list really change? Test every parameter **one by one**, and write down which ones work. Then look closely at the `GET /books` route in your API: which parameters are really used for the list, and which ones are ignored or only used for the count?
+4. Fix or extend the route, so the books that are sent back match the filters and the page. Use Sequelize's `where`, `order`, `limit` and `offset` (and `Op.iLike` for the search), and keep the author included.
+5. Scan the project with SonarQube again, and check that the fixed route has no new issues. First look at `sonar-project.properties`:
+   - `client/src` must be scanned. Is `sonar.sources` a list of folders? Add `client/src`. Is it `.`? Then it is already included.
+   - Use `**/node_modules/**` in `sonar.exclusions`, so `client/node_modules` is skipped too.
+   - The client has no tests, so add `sonar.coverage.exclusions=client/**`. Otherwise the coverage can turn your gate red.
+   - Expect new issues in your React code. Read them, and fix what makes sense.
 
-**Question:** What was wrong with the `GET /books` route, and why didn't you notice it in Postman before? What does this tell you about testing an API only with tools?
+   > **Does `npm run sonar` suddenly show a help text from `dotenv`?** The packages `dotenv` and `dotenv-cli` both have a command called `dotenv`, and installing a package can switch which one is used. Change the script to `dotenv run -- sonar`, run `npm uninstall dotenv-cli`, and then run `npm install` again.
+
+**Question:** What was wrong or missing in the `GET /books` route, and why didn't you notice it in Postman before? What does this tell you about testing an API only with tools?
 
 **Question:** Why is it better to filter and paginate in the API (in the database) than to fetch all books and filter them in React?
 

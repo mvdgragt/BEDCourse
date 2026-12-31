@@ -76,7 +76,7 @@ Without `[]`, the effect runs after every render. The effect gets the books, `se
 
 With an empty title, the year 2050 and no author, the form showed three messages and sent no request. A good form sent `POST /books`, got `201`, and the book was on the page without refreshing. It was still there after a refresh.
 
-An empty year is a special case: `z.coerce.number()` changes an empty text into `0`. The example schema only has a maximum, so it would accept that. That is why I also copied the minimum of 1450 from my API.
+An empty year is a special case: `z.coerce.number()` changes an empty text into `0`. With only a maximum year, the form would accept that. The minimum of 1450, the same as in my API, stops it.
 
 When I used `setBooks([...books, response.data])`, the list showed "Ronia by (1973)". The author was missing, because `POST` sends back the book without the author. After a refresh the name would be there, so I fetch the list again instead.
 
@@ -209,9 +209,9 @@ It is never enough, because anyone can skip the page and send a request with Pos
 
 ![Filter and sort](screenshots/ex9-filters.png)
 
-**Question: What was wrong with `GET /books`, and why didn't you notice it before?**
+**Question: What was wrong or missing in `GET /books`, and why didn't you notice it before?**
 
-My problem was a bit different from the one in the assignment. In my route, `search` and `page` worked, but `genre`, `sort` and `limit` were ignored:
+In my route, `search` and `page` worked, but `genre`, `sort` and `limit` were ignored:
 
 | Request | Before | After |
 |---|---|---|
@@ -230,4 +230,4 @@ Two details I had to think about:
 - **Sorting needs a second rule.** Two books are from 1954. I also sort by `id`, so a book can't show up on two pages.
 - **Deleting the last book on the last page** would leave an empty page. My client then goes back one page.
 
-**SonarQube:** the fixed route had 0 issues, but the first scan with the client found **15 issues in my React code**, and the quality gate failed. Most were small: spaces between a label and its input, and props that were not read-only. It also said that `FormEvent`, which the assignment uses, is deprecated in the new React types, so I use `SubmitEvent`. After my fixes there are 0 issues and the gate is green, with 91.4% coverage. The client has no automatic tests yet, so I left it out of the coverage number.
+**SonarQube:** the fixed route had 0 issues, but the first scan with the client found **15 issues in my React code**, and the quality gate failed. Most were small: spaces between a label and its input, and props that were not read-only. It also said that `FormEvent`, which I used first, is deprecated in the new React types, so I use `SubmitEvent`. After my fixes there are 0 issues and the gate is green, with 91.4% coverage. The client has no automatic tests yet, so I left it out of the coverage number.
