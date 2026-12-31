@@ -16,3 +16,23 @@ export const bookFormSchema = z.object({
 
 export type BookInput = z.infer<typeof bookFormSchema>;
 export type BookFieldErrors = Partial<Record<keyof BookInput, string[]>>;
+
+// What the API sends back. The columns in the database may be empty, so some fields can be null.
+export const bookResponseSchema = z.object({
+  id: z.number(),
+  title: z.string(),
+  genre: z.string().nullable(),
+  published_year: z.number().nullable(),
+  author_id: z.number().nullable(),
+  // POST and PUT send the book without its author.
+  Author: z.object({ name: z.string() }).nullish(),
+});
+
+export const booksResponseSchema = z.object({
+  page: z.number(),
+  limit: z.number(),
+  total: z.number(),
+  data: z.array(bookResponseSchema),
+});
+
+export const authorResponseSchema = z.object({ id: z.number(), name: z.string() });

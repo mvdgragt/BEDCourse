@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { z } from "zod";
-import { bookFormSchema } from "./schemas";
-import type { BookFieldErrors, BookInput } from "./schemas";
-import type { Author, Book } from "./types";
+import { bookFormSchema } from "../schemas";
+import type { BookFieldErrors, BookInput } from "../schemas";
+import type { Author, Book } from "../types";
 
 type Props = {
   authors: Author[];

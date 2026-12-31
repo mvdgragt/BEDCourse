@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
-import { BookForm } from "./BookForm";
+import { getAuthors } from "./api/authors";
+import { createBook, deleteBook, getBooks, updateBook } from "./api/books";
+import { AuthorList } from "./components/AuthorList";
+import { BookForm } from "./components/BookForm";
+import { BookList } from "./components/BookList";
 import type { BookInput } from "./schemas";
 import type { Author, Book } from "./types";
 
@@ -8,18 +11,14 @@ function App() {
   const [books, setBooks] = useState<Book[]>([]);
   const [total, setTotal] = useState(0);
   const [authors, setAuthors] = useState<Author[]>([]);
-  const [editingId, setEditingId] = useState<number | null>(null);
 
   const fetchBooks = async () => {
-    const response = await axios.get("http://localhost:3000/books");
-    setBooks(response.data.data);
-    setTotal(response.data.total);
+    const response = await getBooks();
+    setBooks(response.data);
+    setTotal(response.total);
   };
 
-  const fetchAuthors = async () => {
-    const response = await axios.get("http://localhost:3000/authors");
-    setAuthors(response.data);
-  };
+  const fetchAuthors = async () => setAuthors(await getAuthors());
 
   useEffect(() => {
     fetchBooks();
@@ -27,19 +26,18 @@ function App() {
   }, []);
 
   const handleAdd = async (input: BookInput) => {
-    await axios.post("http://localhost:3000/books", input);
+    await createBook(input);
     await fetchBooks();
   };
 
-  const handleEdit = async (id: number, input: BookInput) => {
-    await axios.put(`http://localhost:3000/books/${id}`, input);
+  const handleSave = async (id: number, input: BookInput) => {
+    await updateBook(id, input);
     await fetchBooks();
-    setEditingId(null);
   };
 
   const handleDelete = async (book: Book) => {
     if (!window.confirm(`Are you sure you want to delete "${book.title}"?`)) return;
-    await axios.delete(`http://localhost:3000/books/${book.id}`);
+    await deleteBook(book.id);
     setBooks(books.filter(({ id }) => id !== book.id));
     setTotal(total - 1);
   };
@@ -56,40 +54,12 @@ function App() {
       <section>
         <h2>Books</h2>
         <p>{total} books in the library</p>
-        <ul>
-          {books.map((book) => (
-            <li key={book.id}>
-              {book.id === editingId ? (
-                <BookForm
-                  authors={authors}
-                  book={book}
-                  submitLabel="Save"
-                  onSave={(input) => handleEdit(book.id, input)}
-                  onCancel={() => setEditingId(null)}
-                />
-              ) : (
-                <>
-                  {book.title} by {book.Author?.name} ({book.published_year}){" "}
-                  <button type="button" onClick={() => setEditingId(book.id)}>
-                    Edit
-                  </button>{" "}
-                  <button type="button" onClick={() => handleDelete(book)}>
-                    Delete
-                  </button>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+        <BookList books={books} authors={authors} onSave={handleSave} onDelete={handleDelete} />
       </section>
 
       <section>
         <h2>Authors</h2>
-        <ul>
-          {authors.map((author) => (
-            <li key={author.id}>{author.name}</li>
-          ))}
-        </ul>
+        <AuthorList authors={authors} />
       </section>
     </>
   );
