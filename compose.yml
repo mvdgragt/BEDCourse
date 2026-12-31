@@ -1,4 +1,12 @@
 services:
+  sonarqube:
+    image: sonarqube
+    container_name: my-sonarqube
+    ports:
+      - "9000:9000"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+
   postgres:
     container_name: postgres_container
     image: postgres:17
@@ -31,3 +39,4 @@ services:
 volumes:
   postgres_data:
   pgadmin_data:
+  sonarqube_data:
