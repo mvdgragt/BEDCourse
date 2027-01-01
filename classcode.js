@@ -44,7 +44,7 @@ app.put("/items/:id", async (req, res) => {
     const updatedItem = await Item.findByIdAndUpdate(id, updatedData, {
       new: true,
     });
-    if (!updatedData) {
+    if (!updatedItem) {
       return res.status(404).json({ error: "item not found" });
     }
     res.json(updatedItem);
