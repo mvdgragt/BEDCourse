@@ -8,30 +8,18 @@ You will not start from scratch. You will take your **library project** (Express
 
 ---
 
-## Run this project
+## Start the database
+
+Use your own library project. If its database doesn't work anymore, you can take `compose.yml`, `init.sql` and `.env.example` from this branch:
 
 ```bash
 cp .env.example .env      # then change the values if you need to
-npm install
 docker compose up -d      # Postgres + pgAdmin, init.sql creates and fills the tables
-npm run dev               # http://localhost:3000/books
 ```
 
 - **Port 5432 already in use?** Change `DB_PORT` in `.env`, for example to `5434`.
 - **pgAdmin** runs on http://localhost:5050. Log in with the email and password from `.env`. Add a server with host `postgres` and port `5432`, because pgAdmin runs inside Docker.
 - **Start again with fresh data:** `docker compose down -v` and then `docker compose up -d`. Careful: `-v` deletes everything in this project's database and your pgAdmin settings.
-
-| Route                    | What it does                                                    |
-| ------------------------ | --------------------------------------------------------------- |
-| `GET /books`             | All books with their author's name (`?search=ring`, `?page=2`)   |
-| `GET /books/:id`         | One book                                                        |
-| `POST /books`            | Add a book (`title`, `genre`, `published_year`, `author_id`)    |
-| `PUT /books/:id`         | Change the fields you send                                      |
-| `DELETE /books/:id`      | Delete a book                                                   |
-| `GET /authors/:id/books` | An author with all their books                                  |
-| `POST /loans`            | A member borrows a book (`member_id`, `book_id`)                |
-| `GET /members/:id/loans` | A member with all their loans and the books                     |
-| `GET /loans/active`      | Loans that are not returned yet                                 |
 
 ---
 
@@ -49,7 +37,7 @@ After this assignment you can:
 
 ## Before you start
 
-1. Create a new branch: `week10/Sequelize`
+1. Create a new branch: `week10/my-sequelize`
 2. Make sure your library project runs and your Postgres container is up
 3. Watch the video once without coding, then once while coding along
 
@@ -79,6 +67,8 @@ Answer these in `ANSWERS.md`, in your own words. Full sentences, please. Explain
    ```
 
    (You already have `pg` from your library project. Sequelize uses it under the hood.)
+
+   > **Be careful:** `npm` may show 2 warnings about vulnerabilities. Don't run `npm audit fix --force`. It installs Sequelize version 3, which is very old, and your code won't work.
 
 2. Create `sequelize.js` and connect using your `.env` variables (`DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`). Never hard-code your password.
 3. In `index.js`, write a `testDatabaseConnection()` function that:
@@ -113,6 +103,9 @@ Answer these in `ANSWERS.md`, in your own words. Full sentences, please. Explain
    | `DELETE /books/:id` | `findByPk()` + `destroy()`                |
 
 3. Every route that uses an `:id` must return **404** with a clear message when the book doesn't exist. (The video only does this for the update route, so do it for all of them.)
+
+   > **Also try an id that is not a number**, like `/books/abc`. Postgres then gives an error, and that is not the same as "not found". Return `400` for it, not `500`.
+
 4. Test every route in Insomnia (or Postman). Take a screenshot of each one working.
 
 ---
@@ -142,18 +135,33 @@ One author can write many books. Each book has one author.
 
 A member can borrow many books, and a book can be borrowed by many members. `loans` is the junction table, just like `cd.bookings`.
 
-1. Create `models/Member.js` and `models/Loan.js`.
+1. Make sure your database has a `members` and a `loans` table. You can copy the two `CREATE TABLE` commands from `init.sql` and run them in pgAdmin. Then create `models/Member.js` and `models/Loan.js`.
+
+   > `init.sql` only runs by itself when the database is still empty. If you already have a library, run the commands yourself.
+
 2. `Loan` needs at least: `id`, `member_id`, `book_id`, `loan_date`, `returned_at` (can be null).
 3. Connect them:
 
    ```js
-   Member.belongsToMany(Book, { through: Loan, foreignKey: 'member_id', otherKey: 'book_id' });
-   Book.belongsToMany(Member, { through: Loan, foreignKey: 'book_id', otherKey: 'member_id' });
+   Member.belongsToMany(Book, {
+     through: { model: Loan, unique: false },
+     foreignKey: 'member_id',
+     otherKey: 'book_id',
+   });
+   Book.belongsToMany(Member, {
+     through: { model: Loan, unique: false },
+     foreignKey: 'book_id',
+     otherKey: 'member_id',
+   });
    ```
+
+   > **Why `unique: false`?** Without it, `sync()` adds a rule to a new `loans` table: a member can borrow each book only once, ever. In a real library you can borrow the same book again.
 
 4. Add these routes:
    - `POST /loans`: a member borrows a book
    - `GET /members/:id/loans`: a member with all the books they have borrowed
+
+   > **Be careful:** Test this with a member who borrowed the **same book twice**, like Tom in `init.sql`. Tom has 3 loans. Do you see all 3? If not, compare your JSON with the rows that the SQL gives you. The page about Advanced M:N Associations (see Additional reading) helps you further.
 
 In `ANSWERS.md`, answer: **why does the loan date belong in the `loans` table, and not in `books` or `members`?**
 
@@ -217,7 +225,7 @@ All Sequelize links point to the official documentation for **version 6**, the c
 
 ## What to hand in
 
-Push your `week10/Sequelize` branch with:
+Push your `week10/my-sequelize` branch with:
 
 - [ ] `sequelize.js` and a `models/` folder with `Book`, `Author`, `Member` and `Loan`
 - [ ] `index.js` using Sequelize, with no `pg` `Pool` left
