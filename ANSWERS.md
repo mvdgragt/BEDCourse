@@ -44,3 +44,32 @@ If `loan_date` was in `books`, each book could only remember one loan, and the n
 ## Bonus: what happens with an invalid year?
 
 `POST /books` with `"published_year": 1200` returns `400` and `published_year must be 1450 or later`. Sequelize checks the rule before it sends any SQL, so Postgres never sees the book. The rule only exists in my model: if somebody adds a book in pgAdmin, it isn't checked. For that I would need a `CHECK` constraint in the table.
+
+## How I tested
+
+I did all the skills and all four bonus tasks. I did not use Insomnia, so there are no screenshots. I wrote 21 automatic tests that send real requests to the server, with the success cases and the error cases. They make their own database, `library_test`, so they don't change the library. All results are from 1 January 2027.
+
+```bash
+docker compose up -d
+npm test
+```
+
+| Route | Works | Error cases |
+| --- | --- | --- |
+| `GET /books` | `200`, 12 books with the author's name | `page=0` gives `400` |
+| `GET /books/:id` | `200` | `404` for id 9999, `400` for `abc` |
+| `POST /books` | `201` | `400` for bad data, `404` for an author that doesn't exist |
+| `PUT /books/:id` | `200` | `404`, and `400` for bad data |
+| `DELETE /books/:id` | `200` | `404`, and `409` when the book has loans |
+| `GET /authors/:id/books` | `200`, also for an author without books | `404` |
+| `POST /loans` | `201` | `409` when the book is already borrowed, `404` for a member or book that doesn't exist, `400` without data |
+| `GET /members/:id/loans` | `200` | `404` |
+| `GET /loans/active` | `200`, 2 loans | |
+
+I also sent 10 requests for the same book at the same moment. 1 got `201` and 9 got `409`. The unique index in `init.sql` does that.
+
+## What surprised me
+
+**An id that is not a number.** `Book.findByPk("abc")` doesn't give `null`. Postgres throws an error: `invalid input syntax for type integer: "abc"`. Without extra code that becomes a `500`. It is a mistake in the request, so I give a `400`.
+
+**`sync()` can add a rule that I don't want.** With the relationship from the assignment (`through: Loan`), I let `sync()` create the `loans` table in an empty test database. Sequelize also made a unique rule on `member_id` and `book_id` together. Then a member can borrow a book only **once in their life**, even after returning it. With `through: { model: Loan, unique: false }` I tell Sequelize not to do that. In my project `init.sql` makes the tables, so there the rule was never added.
