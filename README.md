@@ -34,10 +34,17 @@ After this assignment you can:
 ## Before you start
 
 1. Finish the Firebase homework first. This assignment uses the same ideas.
-2. **Create a new branch called `week14/auth0`** and do all your homework on that branch:
+2. **Fork** the starter repo on GitHub. Turn off **Copy the `main` branch only**, because the starter code is on the branch `week14/auth0`. Then clone that branch from your fork:
 
    ```bash
-   git checkout -b week14/auth0
+   git clone -b week14/auth0 https://github.com/YOUR-USERNAME/BEDCourse.git
+   cd BEDCourse
+   ```
+
+3. **Create a new branch called `week14/auth0-homework`** and do all your homework on that branch:
+
+   ```bash
+   git checkout -b week14/auth0-homework
    ```
 
 4. Add your own Auth0 settings to the backend `.env`, like in the video.
