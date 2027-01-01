@@ -1,4 +1,13 @@
+# Dependencies
 node_modules
+
+# Secrets
 .env
-.DS_Store
+
+# Test and scan output
 coverage
+.scannerwork
+
+# Editor and OS files
+.vscode
+.DS_Store
