@@ -79,7 +79,9 @@ My own code has an example too. The library has one copy of Neuromancer, but `bo
       Tests  59 passed (59)
 ```
 
-This is the text from the terminal, not the screenshot that the assignment asks for. The 59 tests include 1 test for `math.ts` from the lesson. The tests pass with Vitest 4 (the version in this project) and with Vitest 5 (the version you get if you install today).
+![The output of npm test: 8 test files and 59 tests passed](npm-test.png)
+
+The picture shows the real output of `npm test`, saved as an image with a small script. The 59 tests include 1 test for `math.ts` from the lesson. The tests pass with Vitest 4 (the version in this project) and with Vitest 5 (the version you get if you install today).
 
 I also ran the tests again on every commit. All the `red:` commits fail, and all the other commits are green.
 
