@@ -44,3 +44,22 @@ test("GET /products/{id} returns 404 for a product that does not exist", async (
   const res = await request.get("/products/does-not-exist");
   expect(res.status()).toBe(404);
 });
+
+// Exercise 5: pages
+
+test("GET /products?page=2 returns page 2", async ({ request }) => {
+  const res = await request.get("/products", { params: { page: 2 } });
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  expect(body.current_page).toBe(2);
+});
+
+test("page 1 and page 2 have different products", async ({ request }) => {
+  const page1 = await (await request.get("/products", { params: { page: 1 } })).json();
+  const page2 = await (await request.get("/products", { params: { page: 2 } })).json();
+
+  const idsOnPage1 = page1.data.map((product) => product.id);
+  const onBothPages = page2.data.filter((product) => idsOnPage1.includes(product.id));
+  expect(page2.data.length).toBeGreaterThan(0);
+  expect(onBothPages).toEqual([]);
+});
