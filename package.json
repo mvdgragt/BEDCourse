@@ -1,19 +1,14 @@
 {
-  "name": "auth0withexpress",
+  "name": "week15-playwright-homework",
+  "version": "1.0.0",
   "private": true,
-  "workspaces": [
-    "backend",
-    "client"
-  ],
+  "type": "module",
   "scripts": {
-    "dev": "concurrently -n backend,client -c blue,magenta \"npm run dev -w backend\" \"npm run dev -w client\"",
-    "lint": "biome check .",
-    "format": "biome check --write ."
+    "test": "playwright test",
+    "report": "playwright show-report"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^26.6.11",
-    "concurrently": "^10.1.0"
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12"
   }
 }
