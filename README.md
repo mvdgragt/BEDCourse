@@ -2,7 +2,7 @@
 
 **Video:** [Auth0 + Express tutorial](https://www.youtube.com/watch?v=G4wGxFOBovg)
 
-**Starter repo:** [github.com/mvdgragt/BEDCourse/tree/week14/auth0](https://github.com/mvdgragt/BEDCourse/tree/week14/auth0)
+**Starter repo:** [github.com/mvdgragt/Auth0-Express-Starter](https://github.com/mvdgragt/Auth0-Express-Starter)
 
 In the previous lesson you logged users in with **Firebase**. This lesson you do the same with **Auth0**, but in a different way. With Firebase, the **frontend** handled the login and sent a token to the backend. With Auth0 in this project, the **backend** handles the whole login, using the `express-openid-connect` package.
 
@@ -34,11 +34,11 @@ After this assignment you can:
 ## Before you start
 
 1. Finish the Firebase homework first. This assignment uses the same ideas.
-2. **Fork** the starter repo on GitHub. Turn off **Copy the `main` branch only**, because the starter code is on the branch `week14/auth0`. Then clone that branch from your fork:
+2. **Fork** the starter repo on GitHub. Then clone your fork:
 
    ```bash
-   git clone -b week14/auth0 https://github.com/YOUR-USERNAME/BEDCourse.git
-   cd BEDCourse
+   git clone https://github.com/YOUR-USERNAME/Auth0-Express-Starter.git
+   cd Auth0-Express-Starter
    ```
 
 3. **Create a new branch called `week14/auth0-homework`** and do all your homework on that branch:
