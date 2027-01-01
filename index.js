@@ -285,6 +285,9 @@ app.get("/stats/top-authors", async (req, res) => {
 app.post("/embedded/loans", async (req, res) => {
   try {
     const { book: bookId, member: memberId } = req.body ?? {};
+    if (!bookId || !memberId) {
+      return res.status(400).json({ error: "book and member are required" });
+    }
     const book = await Book.findById(bookId);
     if (!book) return res.status(404).json({ error: "Book not found" });
     const member = await Member.findById(memberId);
