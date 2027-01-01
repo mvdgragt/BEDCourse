@@ -67,3 +67,27 @@ No. Coverage shows which lines ran, not whether the result was right.
 In Exercise 8, coverage would have given a hint, but not the answer. With only the unit tests, `returns.ts` had about 86% coverage, and the two missing lines were inside `returnBook`. So it showed that nobody had tested `returnBook`. But the line with the bug, in `findLoan`, counted as covered.
 
 My own code has an example too. The library has one copy of Neuromancer, but `borrowBooks(["neuromancer", "neuromancer"], member)` gives two loans, because `checkOutBook` never lowers `copiesAvailable`. The exercise doesn't ask for that, and coverage still says 100%.
+
+## How I tested my work
+
+`npm test` after the last change:
+
+```
+ Test Files  8 passed (8)
+      Tests  59 passed (59)
+```
+
+This is the text from the terminal, not the screenshot that the assignment asks for. The 59 tests include 1 test for `math.ts` from the lesson. The tests pass with Vitest 4 (the version in this project) and with Vitest 5 (the version you get if you install today).
+
+I also ran the tests again on every commit. All the `red:` commits fail, and all the other commits are green.
+
+**Can my tests fail?** I broke the code on purpose in a copy, in 14 different ways, for example `<=` instead of `<` in `canBorrow`. My tests caught 12 of them. These two were still green:
+
+| What I broke | Why no test saw it |
+|---|---|
+| `borrowBooks` gave every loan to member 1 | I only checked the titles and the number of loans |
+| `findLoan` always returned loan ID 1 | I only checked `title` and `returned` |
+
+I added one test for each, and now both mistakes give a red test. My coverage was already 100% before I added them, so this is another example for the bonus question.
+
+**A surprise: some tests were green before I wrote the function.** In the red commit for `registerLoan`, only 1 of the 3 new tests failed. The other two only say `toThrow()`. Calling a function that doesn't exist also throws an error, so those tests passed for the wrong reason. They only became useful after I wrote the function. That is why I check the exact message when the error is my own.
