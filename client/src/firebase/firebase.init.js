@@ -1,5 +1,6 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp } from "firebase/app";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
 
 // Firebase configuration using environment variables
 const requiredFirebaseEnv = [
@@ -35,4 +36,10 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
+
+// The emulator is a fake Firebase on your own computer. Nothing is saved online.
+if (import.meta.env.VITE_FIREBASE_EMULATOR) {
+  connectAuthEmulator(getAuth(app), import.meta.env.VITE_FIREBASE_EMULATOR);
+}
+
 export default app;
