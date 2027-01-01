@@ -1,7 +1,6 @@
 import {
   GithubAuthProvider,
   GoogleAuthProvider,
-  signInWithEmailAndPassword,
   getAuth,
   signInWithPopup,
   signOut,
@@ -9,152 +8,73 @@ import {
 import app from "../../firebase/firebase.init";
 import { useState } from "react";
 
+const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+const githubProvider = new GithubAuthProvider();
+
 const Login = () => {
-  const [user, setUser] = useState();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState("");
+  const [secureData, setSecureData] = useState("");
+  const [message, setMessage] = useState("");
 
-  const auth = getAuth(app);
-  const googleProvider = new GoogleAuthProvider();
-  const githubProvider = new GithubAuthProvider();
-
-  const handleGoogleSignIn = async () => {
+  // Every login method gives back the same kind of result, so they all end here.
+  const logIn = async (signIn) => {
+    setMessage("");
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const loggedInUser = result.user;
-      console.log("User:", loggedInUser);
-
-      // Retrieve the token
-      const token = await loggedInUser.getIdToken(true);
-      console.log("Token:", token);
-
-      // Save token to localStorage (or secure storage)
-      localStorage.setItem("token", token);
-
-      // Set the user in your application state
-      setUser(loggedInUser);
+      const result = await signIn();
+      setToken(await result.user.getIdToken());
+      setUser(result.user);
     } catch (error) {
-      console.error("Error during sign-in:", error.message);
+      console.error("Error during sign-in:", error.code);
+      setMessage(error.message);
     }
   };
 
-  const handleGithubSignIn = () => {
-    signInWithPopup(auth, githubProvider)
-      .then((result) => {
-        const loggedInUser = result.user;
-        console.log(loggedInUser);
-        setUser(loggedInUser);
-      })
-      .catch((error) => {
-        console.log("error", error.message);
-      });
-  };
+  const handleGoogleLogin = () => logIn(() => signInWithPopup(auth, googleProvider));
 
-  const doLogin = async (email, password) => {
-    // setLoading(true);
-    try {
-      const result = await signInWithEmailAndPassword(auth, email, password);
-      const loggedInUser = result.user;
-      const token = await loggedInUser.getIdToken();
-      localStorage.setItem("token", token);
-      setUser(loggedInUser);
-    } catch (err) {
-      console.log(err);
-    }
-  };
-
-  const handleEmailPasswordLogin = async (event) => {
-    event.preventDefault();
-
-    if (!email || !password) {
-      console.log("Please provide both email and password.");
-      return;
-    }
-
-    await doLogin(email, password);
-  };
+  const handleGithubLogin = () => logIn(() => signInWithPopup(auth, githubProvider));
 
   const handleSignOut = async () => {
-    try {
-      await signOut(auth);
-      console.log("User Signed out successfully!");
-      setUser(null);
-    } catch (error) {
-      console.log("error", error.message);
-    }
-    signOut(auth)
-      .then((result) => {
-        console.log(result);
-        setUser(null);
-      })
-      .catch((error) => {
-        console.log(error);
-      });
+    await signOut(auth);
+    setUser(null);
+    setToken("");
+    setSecureData("");
   };
 
   const fetchSecureData = async () => {
+    setMessage("");
     try {
-      const currentUser = auth.currentUser;
-
-      if (!currentUser) {
-        console.log("No user is signed in.");
-        return;
-      }
-
-      const token = await currentUser.getIdToken(true);
-
-      localStorage.setItem("token", token);
-
       const response = await fetch("http://localhost:5001/secure-data", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
       });
-
-      if (response.ok) {
-        const data = await response.json();
-        console.log("Secure data:", data);
-      } else {
-        console.log("Failed to fetch secure data:", response.status);
-      }
+      if (!response.ok) throw new Error(`The API answered ${response.status}`);
+      setSecureData((await response.json()).message);
     } catch (error) {
-      console.log("Error fetching secure data:", error.message);
+      console.error("Error fetching secure data:", error.message);
+      setMessage("Could not get the secure data.");
     }
   };
 
   return (
     <div>
+      {message && <p role="alert">{message}</p>}
       {user ? (
         <>
-          <button onClick={handleSignOut}>Sign Out</button>
-          <button onClick={fetchSecureData}>Fetch Secure Data</button>
+          {/* A user with only email and password has no display name. */}
+          <h3>User: {user.displayName ?? "no name"}</h3>
+          <p>Email: {user.email}</p>
+          {/* A token works like a password for one hour, so never show all of it. */}
+          <p>Token: {token.slice(0, 20)}…</p>
+          <button onClick={handleSignOut}>Sign out</button>
+          <button onClick={fetchSecureData}>Fetch secure data</button>
+          {secureData && <p>Secure data: {secureData}</p>}
         </>
       ) : (
-        <div>
-          <button onClick={handleGoogleSignIn}>Google Login</button>
-          <button onClick={handleGithubSignIn}>Github Login</button>
-          <form onSubmit={handleEmailPasswordLogin}>
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            <button type="submit">Email and Password Login</button>
-          </form>
-        </div>
-      )}
-      {user && (
-        <div>
-          <h3>User: {user.displayName}</h3>
-          <p>Email: {user.email}</p>
-        </div>
+        <>
+          <button onClick={handleGoogleLogin}>Login with Google</button>
+          <button onClick={handleGithubLogin}>Login with GitHub</button>
+        </>
       )}
     </div>
   );
