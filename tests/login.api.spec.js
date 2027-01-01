@@ -21,3 +21,20 @@ test("login with a wrong password returns 401", async ({ request }) => {
   const body = await res.json();
   expect(body.access_token).toBeUndefined();
 });
+
+test("GET /users/me with a token returns the customer", async ({ request }) => {
+  const login = await request.post("/users/login", { data: { email, password } });
+  const { access_token: token } = await login.json();
+
+  const res = await request.get("/users/me", {
+    headers: { Authorization: "Bearer " + token },
+  });
+  expect(res.status()).toBe(200);
+  const user = await res.json();
+  expect(user.email).toBe(email);
+});
+
+test("GET /users/me without a token returns 401", async ({ request }) => {
+  const res = await request.get("/users/me");
+  expect(res.status()).toBe(401);
+});
