@@ -27,3 +27,20 @@ test("the first product has a name and a price", async ({ request }) => {
   expect(typeof product.price).toBe("number");
   expect(product.price).toBeGreaterThan(0);
 });
+
+// Exercise 3: one product
+
+test("GET /products/{id} returns the same product as the list", async ({ request }) => {
+  const list = await (await request.get("/products")).json();
+  const first = list.data[0];
+
+  const res = await request.get(`/products/${first.id}`);
+  expect(res.status()).toBe(200);
+  const product = await res.json();
+  expect(product.name).toBe(first.name);
+});
+
+test("GET /products/{id} returns 404 for a product that does not exist", async ({ request }) => {
+  const res = await request.get("/products/does-not-exist");
+  expect(res.status()).toBe(404);
+});
