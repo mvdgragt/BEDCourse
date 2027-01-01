@@ -27,6 +27,9 @@ After this assignment you can:
 ## Before you start
 
 1. Make a new GitHub branch called `week15/playwright`.
+
+   > Work in **your own** repo, not in a clone of the course repo. The course repo already has a branch with this name, with the class project in it.
+
 2. Install Playwright. Choose **JavaScript** or **TypeScript**, keep `tests` as the test folder, and say **yes** to installing the browsers:
 
    ```bash
@@ -77,6 +80,8 @@ Before you test something, you must know how it works.
 2. Find the endpoint that gives a list of products. Open it in your browser: [api.practicesoftwaretesting.com/products](https://api.practicesoftwaretesting.com/products).
 3. Look at the JSON. Where is the list of products? Which fields does one product have?
 4. Open the [website](https://practicesoftwaretesting.com/). Open the **Network** tab in DevTools and reload the page. Find the request to `/products`.
+
+> **Good to know:** The method of that request is `QUERY`, not `GET`. `QUERY` is a new method for reading data, where the filters go in the body. The website filters on price and leaves out rental products, so it shows fewer products in total than `GET /products`. In your tests you use `GET`.
 
 **Question:** Write down the URL of the products endpoint and three fields that every product has.
 
@@ -132,6 +137,8 @@ The API has a login endpoint: `POST /users/login`. It needs a JSON body with `em
 3. Use the `access_token` to call `GET /users/me`. Send it as a header: `Authorization: Bearer <token>`. Test that you get the customer's email back.
 4. Call `GET /users/me` **without** a token. Which status code do you get? Write a test for it.
 
+> **Be careful:** After 3 wrong passwords in a row, the API **locks** an account (status `423`). Then even the right password doesn't work. The whole class uses the same demo customer, so don't run the wrong password test again and again. A good login sets the count back to zero, so run the whole file: `npx playwright test login`. Do you get `423`? Then the account is locked. Write that down in `ANSWERS.md` and continue with the next exercise.
+
 > **Hint:** Send a body with `request.post('/users/login', { data: { email, password } })`. Send a header with `request.get('/users/me', { headers: { Authorization: 'Bearer ' + token } })`.
 
 **Question:** Why is it important to test the **wrong** password and the **missing** token too, not only the happy path?
@@ -165,6 +172,15 @@ The cart endpoints don't need a login. Put these tests in `tests/cart.api.spec.j
 3. Add that product to your cart: `POST /carts/{cartId}` with the body `{ product_id, quantity: 2 }`.
 4. Get the cart with `GET /carts/{cartId}`. Test that `cart_items` has one item, with the right `product_id` and `quantity` `2`.
 5. Then add one check of your own. For example: test that the product name in the cart is the same as in the product list, or try `quantity: 0` or a product id that does not exist.
+
+> **Do you get a `404` in step 5?** Then you don't see the real error. The API only sends its error as JSON when you ask for it. Without that, it redirects you to its home page, and that page gives `404`. Add this header to your request:
+>
+> ```js
+> const res = await request.post(`/carts/${cartId}`, {
+>   data: { product_id, quantity: 0 },
+>   headers: { Accept: "application/json" },
+> });
+> ```
 
 > **Hint:** Look up the cart endpoints in the [API docs](https://api.practicesoftwaretesting.com/api/documentation) under **Cart**.
 
