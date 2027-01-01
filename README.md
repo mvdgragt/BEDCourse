@@ -47,7 +47,15 @@ After this assignment you can:
    git checkout -b week14/auth0-homework
    ```
 
-4. Add your own Auth0 settings to the backend `.env`, like in the video.
+4. In the `backend` folder, copy `.env.example` to a new file called `.env`. Then fill in your own Auth0 settings, like in the video:
+
+   ```bash
+   cd backend
+   cp .env.example .env
+   ```
+
+   Keep `PORT=3000`. Without it, the backend starts on port 5001, and **Login** doesn't work.
+
 5. Start the backend and the client. Check that **Login** works and that the profile page shows your name and picture.
 
 ### What you must do
