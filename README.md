@@ -23,7 +23,7 @@ Rebuild your library API on MongoDB with Mongoose, then use Mongoose features (v
 - Part 7 (MongoDB, Mongoose & mongo-express): https://www.youtube.com/watch?v=hhsKANNQBDg
 - (For comparison) Part 4 (PostgreSQL + Express): https://www.youtube.com/watch?v=frTlOUg3-Ik
 
-- Github From the lesson: https://github.com/mvdgragt/BEDCourse/tree/week9/mongodb-express-docker
+- Github From the lesson: https://github.com/mvdgragt/BEDCourse/tree/week9/mongodb-express-docker (the code from the video is in `classcode.js`)
 
 ## Project Outline
 
@@ -37,6 +37,7 @@ week9-mongodb/
   ├── index.js        : your Express server
   ├── db.js           : your Mongoose connection
   ├── models/         : one file per model (Book.js, Author.js, Member.js, Loan.js)
+  ├── ANSWERS.md      : your answers to "Compare" and "Think about it"
   └── COMPARISON.md   : challenge 9 — your SQL vs NoSQL write-up
 ```
 
@@ -62,6 +63,8 @@ week9-mongodb/
 
 ### Key Concepts
 
+> **Good to know:** In the video we used `{ new: true }`. It still works, but Mongoose 9 prints a warning that it is deprecated. `{ returnDocument: "after" }` does the same.
+
 ```js
 // A schema is like a loose CREATE TABLE: it describes a document's shape
 const bookSchema = new mongoose.Schema({
@@ -76,7 +79,7 @@ const Book = mongoose.model("Book", bookSchema); // "Book" → the "books" colle
 await Book.find(); // SELECT * FROM books
 await Book.findById(id); // ... WHERE id = ...
 await new Book(req.body).save(); // INSERT
-await Book.findByIdAndUpdate(id, data, { new: true }); // UPDATE (new: return updated doc)
+await Book.findByIdAndUpdate(id, data, { returnDocument: "after" }); // UPDATE (returns the updated doc)
 await Book.findByIdAndDelete(id); // DELETE
 ```
 
@@ -100,12 +103,14 @@ node --watch index.js
 Create a `compose.yml` with two services:
 
 - **MongoDB** (`mongo` image), container named `mongodb`, port `27017:27017`, and a **named volume** mounted at `/data/db` so your data survives a restart
-- **mongo-express** (`mongo-express` image), port `8081:8081`, with `ME_CONFIG_MONGODB_SERVER` set to `mongodb`
+- **mongo-express** (`mongo-express` image), port `8081:8081`, with `ME_CONFIG_MONGODB_SERVER` set to `mongodb` and `ME_CONFIG_MONGODB_URL` set to `mongodb://mongodb:27017`
+
+> **Good to know:** Without `ME_CONFIG_MONGODB_URL`, mongo-express first looks for a host called `mongo`. Then the page doesn't open for the first seconds.
 
 Put credentials and the connection string in `.env` (and make an `.env.example`). Then:
 
 - `npm init -y`, add `"type": "module"` to `package.json`
-- `npm install express mongoose`, and `npm install -D dotenv` if you want it (or just `dotenv`)
+- `npm install express mongoose dotenv`. Don't use `-D` for `dotenv`: your server needs it every time it starts, not only during development
 - Connect in `db.js` using `process.env.MONGO_URI`, with `.then()`/`.catch()` logging
 - Run `docker compose up -d` and open `http://localhost:8081`. mongo-express will ask you to log in:
 
@@ -120,6 +125,8 @@ Put credentials and the connection string in `.env` (and make an `.env.example`)
 
 ## Skill 2: The Assignments
 
+Answer every **Compare** and **Think about it** in a file called `ANSWERS.md`, in full sentences.
+
 Do them in order; each builds on the last. Test every route in **Insomnia**, both the success case and the error cases.
 
 ### 🟢 Easy — the video, as a library
@@ -133,8 +140,9 @@ Do them in order; each builds on the last. Test every route in **Insomnia**, bot
 **2. Finish the CRUD**
 
 - Add `GET /books/:id`, `PUT /books/:id` and `DELETE /books/:id`
-- Use `findById`, `findByIdAndUpdate(id, data, { new: true })` and `findByIdAndDelete`
+- Use `findById`, `findByIdAndUpdate(id, data, { returnDocument: "after" })` and `findByIdAndDelete`
 - If the id doesn't exist, return `404` with `{ "error": "Book not found" }` (not a `500`)
+- Also try an id that can't be a MongoDB id, like `/books/abc`. Mongoose then throws a `CastError`, and you land in your `catch`. Return `400` for that, not `500`
 
 **3. Clean up: `.env` and structure**
 
@@ -154,6 +162,8 @@ NoSQL is flexible, but Mongoose lets you add just the rules you want:
 - `publishedYear`: a Number with a sensible `min`/`max`
 - Add `timestamps: true` to the schema so every book gets `createdAt`/`updatedAt` automatically
 - A failed validation throws; catch it and return `400` with the message, not `500`
+
+> **Be careful:** Mongoose checks your rules when you `save()`, but **not** when you update. Test your `PUT` with a wrong genre too. Is the wrong book saved? Then read about [update validators](https://mongoosejs.com/docs/validation.html#update-validators) and fix it.
 
 **Compare:** In Postgres these were `NOT NULL`, `CHECK` and a `CASE`/whitelist. Which felt easier here?
 
@@ -214,6 +224,6 @@ Make sure:
 
 Push your project to your GitHub repository on the following branch: `week9/mongodb`
 
-Your submission should include `compose.yml`, `package.json`, `index.js`, `db.js`, the `models` folder, and (if you did challenge 9) `COMPARISON.md`. In your pull request, list which exercises you completed.
+Your submission should include `compose.yml`, `package.json`, `index.js`, `db.js`, the `models` folder, `ANSWERS.md`, and (if you did challenge 9) `COMPARISON.md`. In your pull request, list which exercises you completed.
 
 Good luck! Same library, different shelving system. By the end you'll have built it both ways, which is the best way to understand why both exist. 📚
