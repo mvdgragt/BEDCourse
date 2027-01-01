@@ -58,6 +58,14 @@ After this assignment you can:
 
 5. Start the backend and the client. Check that **Login** works and that the profile page shows your name and picture.
 
+> **Good to know:** When you log out, you don't come back to the app. You see the login page again. That is not a bug in your code: after logout, Auth0 sends you to `http://localhost:3000/`, and that route in `backend/index.js` always starts a new login. To check that you are really logged out, open `http://localhost:5173/profile`. It should say "Not logged in."
+
+### How to work
+
+- **Small steps.** Change one thing, test it in the browser, then take the next step.
+- **Commit every step**, with clear messages like `show email on profile page`.
+- **Answer the questions** marked **Question:** in a file called `ANSWERS.md`, in full sentences. You only answer the questions of the exercises you do.
+
 ### What you must do
 
 Only the **Easy** level is compulsory, and you choose **one** of its two exercises. **Medium** and **Challenging** are optional. Try them if you have time and want to learn more.
@@ -106,7 +114,7 @@ The backend has a `/secure-data` route that is commented out. Turn it back on, p
 3. When you click the button, show the `message` from the response on the page.
 4. Test both cases:
    - Logged in: you see the message.
-   - Logged out: you don't get the data. Open the **Network** tab and look at what happens to the request.
+   - Logged out: you don't get the data. When you are logged out, the profile page has no button to click. So open the profile page while you are logged in, log out **in another tab**, and then click the button in the first tab. Open the **Network** tab and look at what happens to the request.
 
 > **Hint:** `req.oidc.user` in `/secure-data` works just like in `/profile`. You don't need any extra setup.
 
@@ -246,6 +254,14 @@ This is a new repo, so you set up Vitest again, like last week.
 
 6. All 6 tests should pass.
 
+> **Good to know:** These tests check `FakeProfile`, not your real `Profile.jsx`. If you break something in `Profile.jsx`, the tests still pass. So always test the real page in the browser too.
+
+> **Does `npm run lint` give `react/prop-types` errors?** The small test component has no prop types, and it doesn't need them. Add this line to the `rules` in `client/.eslintrc.cjs`:
+>
+> ```js
+> 'react/prop-types': 'off',
+> ```
+
 **Question:** Test 4 checks what happens when `given_name` is missing. Why is it useful to test this "fallback"?
 
 ### Exercise 4: Integration test for the backend
@@ -370,7 +386,7 @@ Right now the frontend always shows both the **Login** and **Logout** links, eve
    - Not logged in: show only the **Login** link.
    - Logged in: show the user's name and the **Logout** link.
 
-> **Hint:** `/me` must **not** use `requiresAuth()`. It should also work for visitors who are not logged in. If `/me` still sends you to the login page, check that `auth({ authRequired: false, ... })` is set in `backend/index.js`.
+> **Hint:** `/me` must **not** use `requiresAuth()`. It should also work for visitors who are not logged in. If `/me` still sends you to the login page, check that `auth({ authRequired: false, ... })` is set in `backend/middleware/auth.js`.
 
 **Question:** In the Firebase homework, the frontend knew right away if the user was logged in, with `onAuthStateChanged`. Why do you need an extra `/me` call here? Answer in 2–3 sentences.
 
@@ -393,5 +409,20 @@ Right now the frontend always shows both the **Login** and **Logout** links, eve
 ### Background
 
 - [MDN: CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS): why the browser needs extra settings to send cookies to another port.
+
+---
+
+## What to hand in
+
+Push your branch `week14/auth0-homework` to your fork with:
+
+- [ ] **Exercise 1 or 2:** working in the browser
+- [ ] A commit history with small, clear steps
+- [ ] Optional: Exercise 3, `client/src/components/Profile/Profile.test.jsx` with all 6 tests passing
+- [ ] Optional: Exercise 4, `backend/index.test.js` with all 4 tests passing
+- [ ] Optional: Exercise 5, the right links for the login state
+- [ ] `ANSWERS.md`, if you did Exercise 3, 4 or 5
+
+Check that your `.env` file is **not** on GitHub.
 
 You don't have to finish everything. One Easy exercise is the minimum. The rest is for those who want to learn more. If you get stuck, write down what you tried and where it broke. An honest "I got stuck here" is worth more than a copied solution.
