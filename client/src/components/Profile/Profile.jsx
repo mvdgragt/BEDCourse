@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 
 // Grey boxes in the same place and size as the real name, picture and email
-const box = { background: "#ddd", borderRadius: 4, margin: "16px 0" };
+const box = { background: "#ddd", borderRadius: 4, margin: "16px auto" };
 
 const ProfileSkeleton = () => (
   <div role="status" aria-label="Loading your profile">
