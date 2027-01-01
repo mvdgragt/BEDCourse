@@ -9,7 +9,7 @@ const verifyToken = async (req, res, next) => {
   const authHeader = req.headers["authorization"] || "";
   const token = authHeader.split(" ")[1];
   if (!token) {
-    return res.status(401).json({ error: "No token provided" });
+    return res.status(401).json({ message: "No token provided" });
   }
   try {
     // In your real app this calls firebase-admin.
@@ -19,14 +19,14 @@ const verifyToken = async (req, res, next) => {
     req.user = { uid: "user-123", email: "test@test.com" };
     next();
   } catch {
-    res.status(401).json({ error: "Unauthorized" });
+    res.status(401).json({ message: "Unauthorized" });
   }
 };
 
 // A small test app, with the same route as your real backend
 const app = express();
 app.use(express.json());
-app.get("/api/secure-data", verifyToken, (req, res) => {
+app.get("/secure-data", verifyToken, (req, res) => {
   res.json({ message: "This is protected data." });
 });
 
@@ -45,16 +45,16 @@ beforeAll(async () => {
 
 afterAll(() => server.close());
 
-describe("GET /api/secure-data", () => {
+describe("GET /secure-data", () => {
   // Test 1: no token at all, so it should be blocked
   it("returns 401 when there is no token", async () => {
-    const res = await fetch(`${baseUrl}/api/secure-data`);
+    const res = await fetch(`${baseUrl}/secure-data`);
     expect(res.status).toBe(401);
   });
 
   // Test 2: a wrong token, so it should also be blocked
   it("returns 401 when the token is wrong", async () => {
-    const res = await fetch(`${baseUrl}/api/secure-data`, {
+    const res = await fetch(`${baseUrl}/secure-data`, {
       headers: { Authorization: "Bearer wrong-token" },
     });
     expect(res.status).toBe(401);
@@ -62,7 +62,7 @@ describe("GET /api/secure-data", () => {
 
   // Test 3: the correct token, so it should get the data
   it("returns 200 and data when the token is correct", async () => {
-    const res = await fetch(`${baseUrl}/api/secure-data`, {
+    const res = await fetch(`${baseUrl}/secure-data`, {
       headers: { Authorization: "Bearer test-token" },
     });
     const data = await res.json();
@@ -72,10 +72,10 @@ describe("GET /api/secure-data", () => {
 
   // Test 4 (my own): the right token, but without "Bearer" in front of it
   it("returns 401 when the header has no Bearer part", async () => {
-    const res = await fetch(`${baseUrl}/api/secure-data`, {
+    const res = await fetch(`${baseUrl}/secure-data`, {
       headers: { Authorization: "test-token" },
     });
     expect(res.status).toBe(401);
-    expect(await res.json()).toEqual({ error: "No token provided" });
+    expect(await res.json()).toEqual({ message: "No token provided" });
   });
 });

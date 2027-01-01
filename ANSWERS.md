@@ -42,7 +42,7 @@ The backend asks `firebase-admin` one thing: is this a real, valid token from my
 | Unknown email, protection **off** | `auth/user-not-found` | The email or password is wrong. |
 | Login window closed | `auth/popup-closed-by-user` | You closed the login window. Try again. |
 
-The assignment says that a wrong password gives `auth/invalid-credential`. I got `auth/invalid-login-credentials`, because this project uses version 10.4 of the `firebase` package. Newer versions use the new name. My code knows both.
+With protection on, I got `auth/invalid-login-credentials`, because this project uses version 10.4 of the `firebase` package. Newer versions give `auth/invalid-credential`. My code knows both.
 
 A user who registers with an email has no `displayName`, so the page shows "no name".
 
@@ -60,7 +60,7 @@ The protection is not complete. With protection on, **Register** still said that
 
 All 5 tests pass, and so does my own. My test checks that the email and password fields show up before login, that the password field hides what you type, and that both are gone after login.
 
-The install command from the assignment failed at first with `ERESOLVE`. The newest Vitest needs Vite 6 or higher, and this project had Vite 4. I updated Vite first:
+The install command failed at first with `ERESOLVE`. The newest Vitest needs Vite 6 or higher, and this project had Vite 4. I updated Vite first:
 
 ```bash
 npm install -D vite@latest @vitejs/plugin-react@latest
