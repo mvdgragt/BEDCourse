@@ -28,6 +28,11 @@ app.get("/profile", requiresAuth(), (req, res) => {
   }
 });
 
+// Who is logged in? No requiresAuth() here: visitors get null.
+app.get("/me", (req, res) => {
+  res.json(req.oidc.isAuthenticated() ? req.oidc.user : null);
+});
+
 // Protected route
 app.get("/secure-data", requiresAuth(), (req, res) => {
   res.json({
