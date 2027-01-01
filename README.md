@@ -4,7 +4,7 @@ Last week we built a database app and _defended_ it with parameterized queries (
 
 ## What to Hand In
 
-A `homework.md` file where, for each lab, you note: **(1)** the payload (syntax) you used, **(2)** the query you think it produced, **(3)** one line on _why_ it worked. Plus the challenge-9 fix. Push to branch `week9/sql-injection`.
+A `homework.md` file where, for each lab, you note: **(1)** the payload (syntax) you used, **(2)** the query you think it produced, **(3)** one line on _why_ it worked. Plus the challenge-9 fix. Push to branch `week9/sqlinjection`.
 
 ## Resources
 
@@ -57,7 +57,8 @@ Only one usable column: concatenate with a separator, e.g. `' UNION SELECT NULL,
 
 ### Challenging (optional)
 
-**7. Examine the database**: https://portswigger.net/web-security/sql-injection/examining-the-database
+**7. Examine the database**: https://portswigger.net/web-security/sql-injection/examining-the-database/lab-listing-database-contents-non-oracle
+Read the theory first: https://portswigger.net/web-security/sql-injection/examining-the-database
 Find the DB type/version (syntax differs per database, use the cheat sheet), then query `information_schema.tables` / `.columns` to find and dump the credentials table.
 
 **8. Blind SQL injection**: https://portswigger.net/web-security/sql-injection/blind/lab-conditional-responses
@@ -71,5 +72,27 @@ const result = await pool.query(
   `SELECT name, description FROM products WHERE category = '${req.query.category}' AND released = 1`,
 );
 ```
+
+To test it, you need a database with a `products` table. Use your Postgres from last week, make a **new, empty database** for this exercise, and run this in it:
+
+```sql
+CREATE TABLE products (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL,
+  category TEXT NOT NULL,
+  released INTEGER NOT NULL
+);
+
+INSERT INTO products (name, description, category, released) VALUES
+  ('Mug', 'A mug for coffee', 'Gifts', 1),
+  ('Secret box', 'Not released yet', 'Gifts', 0),
+  ('Yoga mat', 'Soft and green', 'Lifestyle', 1),
+  ('Smart bottle', 'Not released yet', 'Lifestyle', 0);
+```
+
+With `category=Gifts` you should only see the Mug. If you see the Secret box too, your attack worked.
+
+Put your database password in a `.env` file, and check that `.env` is in your `.gitignore` before you commit.
 
 Your fix must: use a parameterized query (`$1`), add a Zod schema for `req.query` (an `z.enum([...])` of allowed categories is ideal), and comment on why `$1` stops the attack but concatenation doesn't and why `ORDER BY`/column names can't be parameterized and need a whitelist instead. **Bonus:** try your Lab 1 payload against it and confirm it does nothing.
