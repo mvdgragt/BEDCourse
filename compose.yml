@@ -14,6 +14,9 @@ services:
     restart: unless-stopped
     environment:
       ME_CONFIG_MONGODB_SERVER: ${ME_CONFIG_MONGODB_SERVER}
+      # Without this, mongo-express first waits for a host called "mongo"
+      # that doesn't exist, and the page doesn't open for the first seconds.
+      ME_CONFIG_MONGODB_URL: mongodb://${ME_CONFIG_MONGODB_SERVER}:27017
     ports:
       - "${MONGO_EXPRESS_PORT}:8081"
 
