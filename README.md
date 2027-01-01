@@ -46,7 +46,7 @@ Choose **one** of these two exercises. You only need to do one. Both follow the 
 1. Create a GitHub OAuth App at [github.com/settings/developers](https://github.com/settings/developers). This gives you a **Client ID** and a **Client Secret**.
 2. In the Firebase console, go to **Authentication → Sign-in method** and turn on the **GitHub** provider. Paste in the Client ID and Secret.
 3. Firebase shows you a **callback URL**. Copy it into the "Authorization callback URL" field of your GitHub OAuth App.
-4. In `login.jsx`, import `GithubAuthProvider` next to the `GoogleAuthProvider` you already have. Create a new provider, and a new `handleGithubLogin` function. Use the same `signInWithPopup` pattern as in the video.
+4. In `Login.jsx`, import `GithubAuthProvider` next to the `GoogleAuthProvider` you already have. Create a new provider, and a new `handleGithubLogin` function. Use the same `signInWithPopup` pattern as in the video.
 5. Add a **Login with GitHub** button next to the Google button. Both buttons should work on their own.
 6. Log in with GitHub. Check that the `displayName`, the `email` and the token show up, and that **Fetch secure data** still works.
 
@@ -57,7 +57,7 @@ Choose **one** of these two exercises. You only need to do one. Both follow the 
 ### Exercise 2: Add a register and login form
 
 1. In the Firebase console, turn on the **Email/Password** provider.
-2. In `login.jsx`, add two input fields (email and password) and two buttons: **Register** and **Log in**.
+2. In `Login.jsx`, add two input fields (email and password) and two buttons: **Register** and **Log in**.
 3. Import `createUserWithEmailAndPassword` and `signInWithEmailAndPassword` from `firebase/auth`.
 4. Connect the buttons. **Register** calls `createUserWithEmailAndPassword`, and **Log in** calls `signInWithEmailAndPassword`. Both use `getAuth(app)` for the auth instance.
 5. Show a readable error message when something goes wrong. Catch the error in your `catch` block and look at `error.code`. Test at least these cases:
@@ -67,7 +67,7 @@ Choose **one** of these two exercises. You only need to do one. Both follow the 
 
 > **Hint:** `createUserWithEmailAndPassword` also returns a `result.user`. You can reuse the code that sets the user state after the Google login.
 
-> **Good to know:** New Firebase projects have **email enumeration protection** turned on. Then a wrong password gives `auth/invalid-credential`, not `auth/wrong-password`. Log `error.code` to the console to see which one you get.
+> **Good to know:** New Firebase projects have **email enumeration protection** turned on. Then a wrong password does **not** give `auth/wrong-password`. Which code you get depends on your version of the `firebase` package: older versions, like the one in the starter, give `auth/invalid-login-credentials`, and newer versions give `auth/invalid-credential`. Log `error.code` to the console to see which one you get.
 
 **Question:** Why does Firebase give the same error for "wrong password" and "this email doesn't exist"? How does that protect your users?
 
@@ -88,6 +88,12 @@ These tests check your UI logic only. There are no network calls, and you don't 
    - `@testing-library/react` lets you render components in a test
    - `@testing-library/jest-dom` adds matchers like `toBeInTheDocument()`
    - `jsdom` acts like a browser, so `render()` has a page to draw on
+
+   > **Do you get an `ERESOLVE` error?** Then your Vite is too old. Vitest needs Vite 6 or higher. Check it with `npm ls vite`. Update it first, and then run the command above again:
+   >
+   > ```bash
+   > npm install -D vite@latest @vitejs/plugin-react@latest
+   > ```
 
 2. Add a `test` part to your existing `vite.config.js`:
 
@@ -116,7 +122,7 @@ These tests check your UI logic only. There are no network calls, and you don't 
    }
    ```
 
-5. Copy this into `client/src/components/login/login.test.jsx`. Read the comment above each test before you run it. Then run `npm test`.
+5. Copy this into `client/src/components/Login/login.test.jsx`. Read the comment above each test before you run it. Then run `npm test`.
 
    ```jsx
    // login.test.jsx
@@ -187,6 +193,8 @@ These tests check your UI logic only. There are no network calls, and you don't 
 6. All 5 tests should pass. Then add **one test of your own**. Did you do Exercise 2? Then add the email and password fields to `FakeLogin`, and test that they show up before login.
 
 > **Why a fake component?** Real Firebase calls go over the internet and need an account. That makes tests slow and fragile. With a simple fake version, you test one question at a time: _does the UI show the right thing?_ This is normal practice. Later in the course you learn how to test real Firebase calls.
+>
+> There is a limit: these tests check `FakeLogin`, not your real `Login.jsx`. If you remove a button from `Login.jsx`, the tests still pass. So always test the real page in the browser too.
 
 **Question:** Test 2 uses `queryByText`, but the other tests use `getByText`. What is the difference, and why does Test 2 need `queryByText`?
 
@@ -224,7 +232,7 @@ The unit tests above only render a component. This test starts your Express app 
      const authHeader = req.headers["authorization"] || "";
      const token = authHeader.split(" ")[1];
      if (!token) {
-       return res.status(401).json({ error: "No token provided" });
+       return res.status(401).json({ message: "No token provided" });
      }
      try {
        // In your real app this calls firebase-admin.
@@ -234,14 +242,14 @@ The unit tests above only render a component. This test starts your Express app 
        req.user = { uid: "user-123", email: "test@test.com" };
        next();
      } catch {
-       res.status(401).json({ error: "Unauthorized" });
+       res.status(401).json({ message: "Unauthorized" });
      }
    };
 
    // A small test app, with the same route as your real backend
    const app = express();
    app.use(express.json());
-   app.get("/api/secure-data", verifyToken, (req, res) => {
+   app.get("/secure-data", verifyToken, (req, res) => {
      res.json({ message: "This is protected data." });
    });
 
@@ -260,16 +268,16 @@ The unit tests above only render a component. This test starts your Express app 
 
    afterAll(() => server.close());
 
-   describe("GET /api/secure-data", () => {
+   describe("GET /secure-data", () => {
      // Test 1: no token at all, so it should be blocked
      it("returns 401 when there is no token", async () => {
-       const res = await fetch(`${baseUrl}/api/secure-data`);
+       const res = await fetch(`${baseUrl}/secure-data`);
        expect(res.status).toBe(401);
      });
 
      // Test 2: a wrong token, so it should also be blocked
      it("returns 401 when the token is wrong", async () => {
-       const res = await fetch(`${baseUrl}/api/secure-data`, {
+       const res = await fetch(`${baseUrl}/secure-data`, {
          headers: { Authorization: "Bearer wrong-token" },
        });
        expect(res.status).toBe(401);
@@ -277,7 +285,7 @@ The unit tests above only render a component. This test starts your Express app 
 
      // Test 3: the correct token, so it should get the data
      it("returns 200 and data when the token is correct", async () => {
-       const res = await fetch(`${baseUrl}/api/secure-data`, {
+       const res = await fetch(`${baseUrl}/secure-data`, {
          headers: { Authorization: "Bearer test-token" },
        });
        const data = await res.json();
@@ -335,7 +343,7 @@ Right now, the user state disappears when you refresh the page after logging in.
 Push your fork with:
 
 - [ ] **Exercise 1 or 2:** a second login method that works next to Google login
-- [ ] `client/src/components/login/login.test.jsx` with the 5 tests plus one of your own, all passing
+- [ ] `client/src/components/Login/login.test.jsx` with the 5 tests plus one of your own, all passing
 - [ ] `backend/index.test.js` with the 3 tests plus one of your own, all passing
 - [ ] `ANSWERS.md` with every **Question:** answered
 - [ ] Optional: Exercise 5, with the loading state if you did the bonus
