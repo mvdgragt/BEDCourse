@@ -63,6 +63,12 @@ describe("borrowBooks", () => {
     expect(loans[1]?.title).toBe("neuromancer");
   });
 
+  test("every loan has the id of the member", () => {
+    const loans = borrowBooks(["dune", "neuromancer"], premiumMember);
+
+    expect(loans.map((loan) => loan.memberId)).toEqual([8, 8]);
+  });
+
   test("a basic member can borrow exactly up to the limit", () => {
     expect(borrowBooks(["dune", "neuromancer"], basicMember)).toHaveLength(2);
   });

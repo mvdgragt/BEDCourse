@@ -8,4 +8,13 @@ describe("Returns Integration Test", () => {
     expect(result.returned).toBe(true);
     expect(result.title).toBe("dune");
   });
+
+  test("returnBook keeps the loan id and the member id", () => {
+    expect(returnBook(1002)).toEqual({
+      loanId: 1002,
+      title: "neuromancer",
+      memberId: 3,
+      returned: true,
+    });
+  });
 });
