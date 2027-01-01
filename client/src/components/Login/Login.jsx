@@ -1,12 +1,15 @@
 import {
   GithubAuthProvider,
   GoogleAuthProvider,
+  createUserWithEmailAndPassword,
   getAuth,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
 } from "firebase/auth";
 import app from "../../firebase/firebase.init";
 import { useState } from "react";
+import { getAuthMessage } from "./authErrors";
 
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
@@ -17,6 +20,8 @@ const Login = () => {
   const [token, setToken] = useState("");
   const [secureData, setSecureData] = useState("");
   const [message, setMessage] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   // Every login method gives back the same kind of result, so they all end here.
   const logIn = async (signIn) => {
@@ -25,15 +30,23 @@ const Login = () => {
       const result = await signIn();
       setToken(await result.user.getIdToken());
       setUser(result.user);
+      setPassword("");
     } catch (error) {
       console.error("Error during sign-in:", error.code);
-      setMessage(error.message);
+      setMessage(getAuthMessage(error.code));
     }
   };
 
   const handleGoogleLogin = () => logIn(() => signInWithPopup(auth, googleProvider));
 
   const handleGithubLogin = () => logIn(() => signInWithPopup(auth, githubProvider));
+
+  const handleRegister = () => logIn(() => createUserWithEmailAndPassword(auth, email, password));
+
+  const handleEmailLogin = (event) => {
+    event.preventDefault(); // a form reloads the page by default
+    logIn(() => signInWithEmailAndPassword(auth, email, password));
+  };
 
   const handleSignOut = async () => {
     await signOut(auth);
@@ -74,6 +87,28 @@ const Login = () => {
         <>
           <button onClick={handleGoogleLogin}>Login with Google</button>
           <button onClick={handleGithubLogin}>Login with GitHub</button>
+          <form onSubmit={handleEmailLogin} noValidate>
+            <input
+              type="email"
+              aria-label="Email"
+              placeholder="Email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+            <input
+              type="password"
+              aria-label="Password"
+              placeholder="Password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            <button type="submit">Log in</button>
+            <button type="button" onClick={handleRegister}>
+              Register
+            </button>
+          </form>
         </>
       )}
     </div>
