@@ -27,7 +27,7 @@ After this assignment you can:
 
 ## Before you start
 
-1. Create a new branch: `week10/TDD`
+1. Create a new branch in your own project: `week10/my-tdd`
 2. Copy `pizzashop.ts`, `pizzashop.test.ts` and `pizzashop.integration.test.ts` from the [lesson repository](https://github.com/mvdgragt/BEDCourse/tree/week10/TDD) into your project
 3. Install the packages:
 
@@ -50,7 +50,32 @@ After this assignment you can:
    - `npm run test:watch` starts **watch mode**: Vitest reruns your tests every time you save. Keep this one open while you work. It makes the red → green loop instant.
    - `npm run test:coverage` shows which lines of your code your tests actually reach.
 
-5. Run `npm test`. All the tests from the lesson should be green before you change anything.
+5. Check that your project has a `.gitignore` file with at least these lines. Otherwise you commit thousands of files that don't belong on GitHub:
+
+   ```
+   node_modules
+   .env
+   coverage
+   ```
+
+6. If your project has no `tsconfig.json`, create one. Strict mode makes your editor show more mistakes, and you need that in Exercises 1 and 8:
+
+   ```json
+   {
+     "compilerOptions": {
+       "strict": true,
+       "target": "es2022",
+       "module": "esnext",
+       "moduleResolution": "bundler",
+       "skipLibCheck": true,
+       "noEmit": true
+     }
+   }
+   ```
+
+   If you already have one, check that it says `"strict": true`.
+
+7. Run `npm test`. All the tests from the lesson should be green before you change anything.
 
 ### How to work
 
@@ -63,6 +88,8 @@ After this assignment you can:
 
 - When `parse()` fails, Zod throws a `ZodError` with a long message. For those cases, `expect(() => ...).toThrow()` without a message is enough.
 - When **your own code** throws, with `throw new Error("...")`, check the exact message: `toThrow("No copies available")`.
+
+> **Be careful:** a test with only `toThrow()` can be green before you have written the function. Calling a function that doesn't exist also throws an error! So in the red step, it's normal that only some of your new tests fail. Run them all again when the function exists: that's when these tests start to mean something.
 
 ---
 
@@ -298,7 +325,7 @@ Your tasks:
 1. Run the unit tests. They're all green.
 2. **Red:** write an integration test in `returns.integration.test.ts`: `returnBook(1001)` returns a loan with `returned: true` and `title: "dune"`. It fails.
 3. Read the Zod error carefully. It tells you exactly which field is the problem. Find the bug.
-4. **Green:** fix the bug.
+4. **Green:** fix the bug. Then make your integration test stronger: also check that the `loanId` and the `memberId` in the result are the right ones.
 5. **Refactor:** give `findLoan` a return type, `(loanId: unknown): Loan => { ... }`. **Question:** What does your editor say now if you put the bug back? Which tool would have caught this bug first: TypeScript, Zod, or your tests?
 
 **Question:** Every unit test was green, but the code was broken. Why didn't the unit tests catch it? Look at where each unit test gets its input from.
@@ -325,10 +352,13 @@ Then write the tests, red first:
 
 - [ ] `borrowLimit("basic")` returns 2, and `borrowLimit("premium")` returns 5
 
+> **Good to know:** this test is green straight away, because you wrote `borrowLimit` in the refactor step. To see that it can fail, change a limit in your code for a moment, run the test, and change it back.
+
 **Integration tests**
 
 - [ ] A premium member with 0 books borrows `["dune", "neuromancer"]`. The result has 2 loans
 - [ ] The first loan has title `"dune"`, the second `"neuromancer"`
+- [ ] Both loans have the ID of the member who borrowed the books
 - [ ] An empty array throws
 - [ ] Four titles throws
 - [ ] A basic member with 1 book borrowing 2 titles gets `"Borrowing limit reached"`
@@ -343,6 +373,9 @@ Run `npm run test:coverage`. Vitest prints a table showing, for each file, how m
 
 1. Find one line in `library.ts` that no test reaches. (Coverage often shows that error paths, like a `throw`, are never tested.)
 2. Write a test that reaches it, and run coverage again.
+
+   > **Already at 100%?** Well done, that happens when you write your tests first. Then try it the other way round: comment out every test that expects `"No copies available"`, run coverage again, and see which line shows up. Put the tests back afterwards.
+
 3. **Question:** Does 100% coverage mean your code has no bugs? Think back to Exercise 8: would coverage have warned you about that bug?
 
 ---
@@ -375,7 +408,7 @@ Run `npm run test:coverage`. Vitest prints a table showing, for each file, how m
 
 ## What to hand in
 
-Push your `week10` branch with:
+Push your `week10/my-tdd` branch with:
 
 - [ ] `pizzashop.ts` with the vegetarian pizza and the bug fix from Exercise 2
 - [ ] `pizzashop.test.ts`, `pizzashop.integration.test.ts` and `schemas.test.ts`

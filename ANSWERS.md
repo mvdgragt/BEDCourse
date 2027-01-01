@@ -61,6 +61,8 @@ The tests from Exercise 7 were green before the refactor and still green after i
 
 I had no untested line left to find. After Exercise 9, `library.ts` was already at 100%, because I wrote a test for every `throw` before I wrote the code.
 
+So I tried it the other way round. I commented out the 3 tests that expect `"No copies available"` and ran coverage again. `library.ts` went down to 97%, and the table pointed at line 47: `throw new Error("No copies available")`. Then I put the tests back.
+
 **Does 100% coverage mean your code has no bugs?**
 No. Coverage shows which lines ran, not whether the result was right.
 
