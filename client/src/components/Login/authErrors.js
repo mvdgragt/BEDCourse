@@ -1,6 +1,8 @@
 // Firebase gives codes for developers. Users get a text that says what they can do.
 const messages = {
   "auth/invalid-credential": "The email or password is wrong.",
+  // The same error, but in older versions of the firebase package, like the one in this project.
+  "auth/invalid-login-credentials": "The email or password is wrong.",
   // Older Firebase projects, without email enumeration protection, still give these two.
   "auth/wrong-password": "The email or password is wrong.",
   "auth/user-not-found": "The email or password is wrong.",
