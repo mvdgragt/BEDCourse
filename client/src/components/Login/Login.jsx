@@ -3,12 +3,13 @@ import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
   getAuth,
+  onAuthStateChanged,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
 } from "firebase/auth";
 import app from "../../firebase/firebase.init";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getAuthMessage } from "./authErrors";
 
 const auth = getAuth(app);
@@ -17,19 +18,28 @@ const githubProvider = new GithubAuthProvider();
 
 const Login = () => {
   const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [token, setToken] = useState("");
   const [secureData, setSecureData] = useState("");
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  // Every login method gives back the same kind of result, so they all end here.
+  // Runs when Firebase knows who is logged in: after a refresh, a login and a sign-out.
+  // So this is the only place that sets the user.
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
+      setLoading(false);
+      setToken(currentUser ? await currentUser.getIdToken() : "");
+    });
+    return unsubscribe;
+  }, []);
+
   const logIn = async (signIn) => {
     setMessage("");
     try {
-      const result = await signIn();
-      setToken(await result.user.getIdToken());
-      setUser(result.user);
+      await signIn();
       setPassword("");
     } catch (error) {
       console.error("Error during sign-in:", error.code);
@@ -50,8 +60,6 @@ const Login = () => {
 
   const handleSignOut = async () => {
     await signOut(auth);
-    setUser(null);
-    setToken("");
     setSecureData("");
   };
 
@@ -68,6 +76,8 @@ const Login = () => {
       setMessage("Could not get the secure data.");
     }
   };
+
+  if (loading) return <p>Loading…</p>;
 
   return (
     <div>
