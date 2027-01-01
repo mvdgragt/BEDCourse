@@ -15,6 +15,7 @@ const ProfileSkeleton = () => (
 const Profile = () => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -37,6 +38,19 @@ const Profile = () => {
     window.location.href = "http://localhost:3000/logout";
   };
 
+  const fetchSecureData = async () => {
+    try {
+      const response = await axios.get("http://localhost:3000/secure-data", {
+        withCredentials: true,
+      });
+      setMessage(response.data.message);
+    } catch (error) {
+      // When you are logged out, axios is redirected to the login page.
+      // The browser blocks that, so there is no status code to check here.
+      setMessage("Could not get the data. Are you still logged in?");
+    }
+  };
+
   if (loading) return <ProfileSkeleton />;
   if (!user) return <p>Not logged in.</p>;
   return (
@@ -51,6 +65,8 @@ const Profile = () => {
       )}
       <p>{user.email}</p>
       <button onClick={logOut}>Log out</button>
+      <button onClick={fetchSecureData}>Fetch secure data</button>
+      {message && <p>{message}</p>}
     </div>
   );
 };
